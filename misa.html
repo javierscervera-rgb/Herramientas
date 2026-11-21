@@ -51,6 +51,17 @@ main{max-width:1180px;margin:0 auto;padding-top:22px}
 h1,h2,h3{text-wrap:balance}
 .view-title{font-family:var(--f-text);font-weight:500;font-size:clamp(26px,4vw,34px);margin:0 0 4px}
 .lead{color:var(--fg2);margin:0 0 20px;max-width:65ch}
+.ctabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#201D18;border:1px solid #37312B;border-radius:14px;padding:6px;margin:0 0 4px;scroll-margin-top:80px}
+.ctab{display:flex;align-items:center;gap:10px;text-align:left;background:transparent;border:1px solid transparent;border-radius:10px;padding:10px 12px;color:#AA9D8F;font:inherit;cursor:pointer;min-width:0}
+.ctab:hover{background:#292420}
+.ctab[aria-selected="true"]{background:#292420;border-color:#D88972;color:#F0E8DC}
+.ctab-n{flex:0 0 auto;width:1.9rem;height:1.9rem;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.95rem;border:1.5px solid currentColor}
+.ctab[aria-selected="true"] .ctab-n{background:#D88972;border-color:#D88972;color:#171310}
+.ctab-t{display:flex;flex-direction:column;min-width:0}
+.ctab-t b{font-weight:600;font-size:1rem;white-space:nowrap}
+.ctab-t small{font-size:.78rem;color:#AA9D8F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctab-nav{display:flex;justify-content:space-between;gap:10px;margin-top:4px}
+@media (max-width:640px){.ctab{flex-direction:column;gap:4px;padding:8px 4px;text-align:center}.ctab-t small{display:none}.ctab-t b{font-size:.9rem}}
 
 /* Componer */
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
@@ -1760,6 +1771,10 @@ function faltantes(){
   return {faltan:[...set], total};
 }
 let filtroCel = "", otraMisa = false;
+/* Componer en tres pestañas */
+const CTABS = [["misa", "1", "La Misa", "Celebración, prefacio y plegaria"], ["palabra", "2", "La Palabra", "Lecturas y peticiones"], ["resp", "3", "Respuestas", "Las fórmulas que cambian"]];
+let compTab = store.get("misa.ctab", "misa");
+if(!CTABS.some(t => t[0] === compTab)) compTab = "misa";
 function renderComponer(){
   const R = reglas(), f = R.f;
   saveS();
@@ -1773,15 +1788,13 @@ function renderComponer(){
 
   $("#v-componer").innerHTML = `
   <h1 class="view-title">Componer la misa</h1>
-  <p class="lead">Elige la celebración y las opciones. Las reglas del Misal fijan lo que es obligatorio y desactivan lo que no corresponde.</p>
+  <p class="lead">En tres pasos: la Misa del día, la Palabra y las respuestas que cambian. Las reglas del Misal fijan lo obligatorio.</p>
   <div class="grid">
    <div class="stack">
-    <div class="card">
-      <div class="row">
-        <div class="fld" style="flex:1 1 160px"><label for="c-papa">Nombre del Papa</label><input id="c-papa" type="text" autocomplete="off" value="${esc(NOMBRES.papa)}"></div>
-        <div class="fld" style="flex:1 1 160px"><label for="c-obispo">Nombre del Obispo</label><input id="c-obispo" type="text" autocomplete="off" value="${esc(NOMBRES.obispo)}"></div>
-      </div>
+    <div class="ctabs" role="tablist" aria-label="Pasos para componer la misa">
+      ${CTABS.map(([id, n, t, d]) => `<button type="button" role="tab" class="ctab" data-ctab="${id}" aria-selected="${compTab === id}"><span class="ctab-n">${n}</span><span class="ctab-t"><b>${t}</b><small>${d}</small></span></button>`).join("")}
     </div>
+    ${compTab === "misa" ? `
     <div class="card">
       <h3>Celebración</h3>
       <div class="row" style="margin-bottom:12px">
@@ -1812,18 +1825,30 @@ function renderComponer(){
       </div>
     </div>
 
+    ${!R.sinPE ? `<div class="card">
+      <h3>Plegaria eucarística</h3>
+      <div class="row">
+        <div class="fld"><label for="c-pe">Plegaria eucarística</label><select id="c-pe">${R.peOpts.map(p => `<option value="${p.id}" ${p.id === S.pe ? "selected" : ""} ${p.dis ? "disabled" : ""}>${esc(p.n)}${p.dis ? " — no disponible" : ""}</option>`).join("")}</select></div>
+        <div class="fld"><label for="c-pref">Prefacio</label><select id="c-pref" ${R.prefOpts.length <= 1 ? "disabled" : ""}>${R.prefOpts.length ? R.prefOpts.map(id => `<option value="${id}" ${id === S.pref ? "selected" : ""}>${esc(PM[id].n)} — ${esc(PM[id].t)}</option>`).join("") : `<option>Integrado en la plegaria</option>`}</select></div>
+      </div>
+      ${R.prefLock ? `<p class="muted" style="margin:10px 0 0">${esc(R.prefLock)}</p>` : ""}
+      <div class="fld" style="margin-bottom:14px"><label for="c-intc">Intercesión particular</label><select id="c-intc">
+        <option value="auto" ${S.intc === null ? "selected" : ""}>Según la celebración${intAuto(f) ? ` (${esc(INTC[intAuto(f)])})` : " (ninguna)"}</option>
+        <option value="" ${S.intc === "" ? "selected" : ""}>Ninguna</option>
+        ${Object.entries(INTC).map(([k,l]) => `<option value="${k}" ${S.intc === k ? "selected" : ""}>${esc(l[0].toUpperCase() + l.slice(1))}</option>`).join("")}
+      </select></div>
+      <div class="opt"><span class="lbl">Misa con niños</span>${segHTML("ninos", [["false","No"],["true","Sí"]], S.ninos)}</div>
+    </div>` : ""}
+
     <div class="card">
-      <h3>${esp === "vigilia" ? "Lucernario" : "Ritos iniciales"}</h3>
-      ${esp === "vigilia" ? `<div class="opt"><span class="lbl">Pregón pascual</span>${carHTML("pregon")}</div>` : ""}
-      ${esp === "ramos" ? `<div class="opt"><span class="lbl">Conmemoración de la entrada</span>${segHTML("ramos", [["procesion","Procesión"],["solemne","Entrada solemne"],["simple","Entrada simple"]], S.ramos)}</div>` : ""}
-      ${!["vigilia","viernes"].includes(esp) ? `<div class="opt"><span class="lbl">Saludo</span>${carHTML("saludo")}</div>` : ""}
-
-      ${!["vigilia","viernes","ceniza","presentacion"].includes(esp) && !(esp === "ramos" && S.ramos !== "simple") ? `<div class="opt"><span class="lbl">Aspersión del agua</span>${segHTML("apModo", [["asp","Sí"],["formula","No"]], S.ap === "asp" ? "asp" : "formula")}</div>
-      ${S.ap !== "asp" ? `<div class="opt"><span class="lbl">Introducción</span>${carHTML("ap_inv")}</div>
-      <div class="opt"><span class="lbl">Fórmula</span>${carHTML("ap")}</div>` : ""}` : ""}
-      ${esp !== "viernes" ? `<div class="opt"><span class="lbl">Gloria <span class="auto">${S.gloria === null ? "automático" : "manual"}</span></span>${segHTML("gloria", [["auto","Según rúbricas"],["true","Sí"],["false","No"]], S.gloria === null ? "auto" : S.gloria)}</div>` : ""}
+      <h3>Nombres en la plegaria</h3>
+      <div class="row">
+        <div class="fld" style="flex:1 1 160px"><label for="c-papa">Nombre del Papa</label><input id="c-papa" type="text" autocomplete="off" value="${esc(NOMBRES.papa)}"></div>
+        <div class="fld" style="flex:1 1 160px"><label for="c-obispo">Nombre del Obispo</label><input id="c-obispo" type="text" autocomplete="off" value="${esc(NOMBRES.obispo)}"></div>
+      </div>
     </div>
-
+    <div class="ctab-nav"><span></span><button type="button" class="btn primary" data-ctab="palabra">Siguiente: La Palabra →</button></div>
+    ` : compTab === "palabra" ? `
     <div class="card">
       <h3>Liturgia de la Palabra</h3>
       ${lecHTML()}
@@ -1859,25 +1884,31 @@ function renderComponer(){
       })() : ""}
     </div>
 
+    <div class="ctab-nav"><button type="button" class="btn" data-ctab="misa">← La Misa</button><button type="button" class="btn primary" data-ctab="resp">Siguiente: Respuestas →</button></div>
+    ` : `
+    <div class="card">
+      <h3>${esp === "vigilia" ? "Lucernario" : "Ritos iniciales"}</h3>
+      ${esp === "vigilia" ? `<div class="opt"><span class="lbl">Pregón pascual</span>${carHTML("pregon")}</div>` : ""}
+      ${esp === "ramos" ? `<div class="opt"><span class="lbl">Conmemoración de la entrada</span>${segHTML("ramos", [["procesion","Procesión"],["solemne","Entrada solemne"],["simple","Entrada simple"]], S.ramos)}</div>` : ""}
+      ${!["vigilia","viernes"].includes(esp) ? `<div class="opt"><span class="lbl">Saludo</span>${carHTML("saludo")}</div>` : ""}
+
+      ${!["vigilia","viernes","ceniza","presentacion"].includes(esp) && !(esp === "ramos" && S.ramos !== "simple") ? `<div class="opt"><span class="lbl">Aspersión del agua</span>${segHTML("apModo", [["asp","Sí"],["formula","No"]], S.ap === "asp" ? "asp" : "formula")}</div>
+      ${S.ap !== "asp" ? `<div class="opt"><span class="lbl">Introducción</span>${carHTML("ap_inv")}</div>
+      <div class="opt"><span class="lbl">Fórmula</span>${carHTML("ap")}</div>` : ""}` : ""}
+      ${esp !== "viernes" ? `<div class="opt"><span class="lbl">Gloria <span class="auto">${S.gloria === null ? "automático" : "manual"}</span></span>${segHTML("gloria", [["auto","Según rúbricas"],["true","Sí"],["false","No"]], S.gloria === null ? "auto" : S.gloria)}</div>` : ""}
+    </div>
+
+    ${!["ramos","viernes"].includes(esp) && opcDe("ev_resp").opts().filter(x => !x.dis).length > 1 ? `<div class="card">
+      <h3>Liturgia de la Palabra</h3>
+      <div class="opt"><span class="lbl">Respuesta al Evangelio</span>${carHTML("ev_resp")}</div>
+    </div>` : ""}
     ${!R.sinPE ? `<div class="card">
       <h3>Liturgia eucarística</h3>
-      <div class="row">
-        <div class="fld"><label for="c-pe">Plegaria eucarística</label><select id="c-pe">${R.peOpts.map(p => `<option value="${p.id}" ${p.id === S.pe ? "selected" : ""} ${p.dis ? "disabled" : ""}>${esc(p.n)}${p.dis ? " — no disponible" : ""}</option>`).join("")}</select></div>
-        <div class="fld"><label for="c-pref">Prefacio</label><select id="c-pref" ${R.prefOpts.length <= 1 ? "disabled" : ""}>${R.prefOpts.length ? R.prefOpts.map(id => `<option value="${id}" ${id === S.pref ? "selected" : ""}>${esc(PM[id].n)} — ${esc(PM[id].t)}</option>`).join("") : `<option>Integrado en la plegaria</option>`}</select></div>
-      </div>
-      ${R.prefLock ? `<p class="muted" style="margin:10px 0 0">${esc(R.prefLock)}</p>` : ""}
-      ${nVar("ord.orad") > 1 ? `<div class="opt" style="margin-top:14px"><span class="lbl">«Orad, hermanos»</span>${carHTML("orad")}</div>` : ""}
-      <div class="fld" style="margin-bottom:14px"><label for="c-intc">Intercesión particular</label><select id="c-intc">
-        <option value="auto" ${S.intc === null ? "selected" : ""}>Según la celebración${intAuto(f) ? ` (${esc(INTC[intAuto(f)])})` : " (ninguna)"}</option>
-        <option value="" ${S.intc === "" ? "selected" : ""}>Ninguna</option>
-        ${Object.entries(INTC).map(([k,l]) => `<option value="${k}" ${S.intc === k ? "selected" : ""}>${esc(l[0].toUpperCase() + l.slice(1))}</option>`).join("")}
-      </select></div>
-      <div class="opt" style="margin-top:14px"><span class="lbl">Aclamación memorial</span>${carHTML("aclam")}</div>
+      ${nVar("ord.orad") > 1 ? `<div class="opt"><span class="lbl">«Orad, hermanos»</span>${carHTML("orad")}</div>` : ""}
+      <div class="opt"><span class="lbl">Aclamación memorial</span>${carHTML("aclam")}</div>
       ${nVar("ord.pn_mon") > 1 ? `<div class="opt"><span class="lbl">Monición al Padrenuestro</span>${carHTML("pn_mon")}</div>` : ""}
       ${nVar("ord.paz_inv") > 1 ? `<div class="opt"><span class="lbl">Invitación a darse la paz</span>${carHTML("paz_inv")}</div>` : ""}
-      <div class="opt"><span class="lbl">Misa con niños</span>${segHTML("ninos", [["false","No"],["true","Sí"]], S.ninos)}</div>
     </div>` : ""}
-
     ${!["jueves","viernes"].includes(esp) ? `<div class="card">
       <h3>Rito de conclusión</h3>
       <div class="opt"><span class="lbl">Bendición</span>${carHTML("bend")}</div>
@@ -1885,6 +1916,8 @@ function renderComponer(){
       ${S.bend === "pueblo" ? `<div class="fld"><label for="c-bpue">Oración sobre el pueblo</label><select id="c-bpue">${f.x.some(x => x[0] === "pueblo") ? `<option value="propia" ${S.puebloN === "propia" ? "selected" : ""}>Propia del día</option>` : ""}${Array.from({length:28}, (_,i) => `<option value="${i+1}" ${S.puebloN == i+1 ? "selected" : ""}>Oración ${i+1}</option>`).join("")}</select></div>` : ""}
       <div class="opt" style="margin-top:14px"><span class="lbl">Despedida</span>${carHTML("desp")}</div>
     </div>` : ""}
+    <div class="ctab-nav"><button type="button" class="btn" data-ctab="palabra">← La Palabra</button><button type="button" class="btn primary" id="go-celebrar2">Abrir para celebrar</button></div>
+    `}
    </div>
 
    <aside class="side">
@@ -2006,6 +2039,9 @@ function toast(t){ const d = document.createElement("div"); d.className = "toast
 const vc = $("#v-componer");
 vc.addEventListener("click", e => {
   const b = e.target.closest("button"); if(!b) return;
+  if(b.dataset.ctab){ compTab = b.dataset.ctab; store.set("misa.ctab", compTab); renderComponer();
+    const t = $(".ctabs"); if(t && t.getBoundingClientRect().top < 0) t.scrollIntoView({block:"start"}); return; }
+  if(b.id === "go-celebrar2"){ $("#go-celebrar").click(); return; }
   if(b.dataset.cal !== undefined){ otraMisa = false; filtroCel = ""; elegirCal(+b.dataset.cal); return; }
   if(b.id === "c-vercal"){ verDia(S.fecha || iso(new Date())); return; }
   if(b.classList.contains("car-card")){
