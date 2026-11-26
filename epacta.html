@@ -66,11 +66,37 @@
       padding: 12px;
     }
     .page-wrap {
-      margin: auto; flex-shrink: 0; background: var(--card);
+      position: relative; margin: auto; flex-shrink: 0; background: var(--card);
       border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
       box-shadow: 0 4px 24px rgba(0,0,0,.35);
     }
     .page-wrap canvas { display: block; transition: opacity .15s; }
+    /* ---- Citas bíblicas sobre la página ---- */
+    .citas { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+    .cita-hit {
+      position: absolute; pointer-events: auto; cursor: pointer; padding: 0; margin: 0;
+      background: rgba(216,137,114,.13); border: none; border-bottom: 1.5px dotted #C0634A; border-radius: 2px;
+      transition: background-color .15s;
+    }
+    .cita-hit:hover, .cita-hit:focus-visible { background: rgba(216,137,114,.32); outline: none; }
+    .cita-grupo {
+      position: absolute; pointer-events: auto; cursor: pointer; transform: translate(-50%, -50%);
+      width: 26px; height: 26px; border-radius: 50%; border: none; padding: 0;
+      background: #CD8B75; color: #171310; font-size: 13px; line-height: 26px; text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    }
+    .cita-grupo:active { transform: translate(-50%, -50%) scale(.9); }
+    .cita-menu {
+      position: fixed; z-index: 120; min-width: 170px; max-width: 80vw;
+      background: #201D18; border: 1px solid #37312B; border-radius: 12px; padding: 6px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 4px;
+    }
+    .cita-menu button {
+      text-align: left; background: #292420; color: #F0E8DC; border: 1px solid #37312B; border-radius: 8px;
+      padding: .6rem .8rem; font: 600 .95rem system-ui, -apple-system, sans-serif; cursor: pointer;
+    }
+    .cita-menu button:active, .cita-menu button:hover { border-color: #CD8B75; }
+
     .page-wrap.loading canvas { opacity: .5; }
     .status { padding: 3rem 1rem; min-width: 260px; text-align: center; color: var(--muted); font-size: 1rem; }
     .status.error { color: var(--accent-alt); }
@@ -94,6 +120,7 @@
       .page-wrap { border: none; border-radius: 3px; }
       .zoom-ctl {
         position: fixed; right: 10px; z-index: 90;
+        bottom: calc(var(--nav-h) + 10px);
         bottom: calc(var(--nav-h) + 10px + env(safe-area-inset-bottom));
         background: rgba(41,36,32,.92); box-shadow: 0 4px 16px rgba(0,0,0,.45);
       }
@@ -105,7 +132,8 @@
       background: rgba(32,29,24,.97);
       border-top: 1px solid var(--border);
       display: flex; align-items: center; justify-content: space-between;
-      padding: 0.45rem 0.6rem calc(0.45rem + env(safe-area-inset-bottom)); gap: 0.35rem; z-index: 100;
+      padding: 0.45rem 0.6rem 0.45rem; gap: 0.35rem; z-index: 100;
+      padding-bottom: calc(0.45rem + env(safe-area-inset-bottom));
     }
     .nav-btn {
       width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--border);
@@ -629,7 +657,7 @@
     }
 
     function swapCanvas(c) {
-      wrap.replaceChildren(c);
+      wrap.replaceChildren(c, citasLayer(view.citas, c._r, null, abrirCitas));
       view.canvas = c;
       applyLayout();
     }
@@ -731,6 +759,7 @@
     // Arrastrar con el ratón para desplazarse cuando hay zoom
     let drag = null;
     viewer.addEventListener('mousedown', e => {
+      if (e.target.closest && e.target.closest('.cita-hit, .cita-grupo')) return;
       if (e.button !== 0 || !viewer.classList.contains('can-pan')) return;
       drag = { x: e.clientX, y: e.clientY, sl: viewer.scrollLeft, st: viewer.scrollTop };
       viewer.classList.add('dragging');
@@ -854,6 +883,8 @@
         view.full = { x: 0, y: 0, w: vp1.width, h: vp1.height };
         view.crop = await getCrop(pageNum, page, vp1);
         if (seq !== navSeq) return;
+        view.citas = await getCitas(pageNum, page);
+        if (seq !== navSeq) return;
         view.page = page; view.pageNum = pageNum;
         await rebuild();
         if (seq !== navSeq) return;
@@ -971,6 +1002,7 @@
     const bibleReaderBody = document.getElementById('bibleReaderBody');
     const bibleExternalLink = document.getElementById('bibleExternalLink');
     let currentRefs = [];
+    function abrirCitas(refs, i) { currentRefs = refs; openReader(i); }
 
     /* ---- Texto bíblico: Biblia de la Conferencia Episcopal (biblia.json, misma carpeta) ---- */
     const BIBLIA_JSON_URL = './biblia.json';
@@ -1199,6 +1231,106 @@
     document.getElementById('btnCloseHomily').addEventListener('click', closeHomilies);
     homilyReader.addEventListener('click', e => { if (e.target === homilyReader) closeHomilies(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && homilyReader.classList.contains('open')) closeHomilies(); });
+
+
+    /* =========================================================
+       CITAS BÍBLICAS SOBRE LA PÁGINA
+       Tablet y ordenador: cada cita es un botón.
+       Móvil: un botón 📖 en el margen izquierdo de cada grupo de lecturas.
+       ========================================================= */
+    const citasCache = new Map();
+    const IS_PHONE = () => window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+    const REF_SOLA = /^(?:[123]\s?)?[A-Za-zÁÉÍÓÚáéíóúÑñ]{1,6}\.?\s+\d{1,3}(?:\s*,\s*[\d\s.,\-–—a-d]+)?$/;
+    async function getCitas(num, pg) {
+      if (citasCache.has(num)) return citasCache.get(num);
+      const out = [];
+      try {
+        const vp = pg.getViewport({ scale: 1 });
+        const tc = await pg.getTextContent();
+        for (const it of tc.items) {
+          const raw = it.str || '';
+          const m = raw.match(/^(\s*[-–]?\s*)(.*?)\s*$/);
+          const core = m[2].replace(/[.,;]$/, '');
+          if (!core || !REF_SOLA.test(core)) continue;          // solo trozos que son únicamente una cita
+          const refs = extractRefs(core);
+          if (refs.length !== 1) continue;
+          const t = pdfjsLib.Util.transform(vp.transform, it.transform);
+          const fh = Math.hypot(t[2], t[3]) || 10;
+          const lead = raw.length ? m[1].length / raw.length : 0;
+          out.push({ ref: refs[0], x: t[4] + it.width * lead, y: t[5] - fh * 0.86, w: it.width * (1 - lead), h: fh * 1.14 });
+        }
+      } catch (_) {}
+      out.sort((a, b) => a.y - b.y || a.x - b.x);
+      citasCache.set(num, out);
+      return out;
+    }
+    // Lecturas seguidas (la de un mismo día) forman un grupo
+    function groupCitas(cs) {
+      const g = [];
+      for (const c of cs) {
+        const last = g[g.length - 1];
+        if (last && c.y - last[last.length - 1].y < 48) last.push(c); else g.push([c]);
+      }
+      return g;
+    }
+    let citaMenuEl = null;
+    function closeCitaMenu() { if (citaMenuEl) { citaMenuEl.remove(); citaMenuEl = null; } }
+    document.addEventListener('pointerdown', e => { if (citaMenuEl && !citaMenuEl.contains(e.target) && !e.target.closest('.cita-grupo')) closeCitaMenu(); }, true);
+    window.addEventListener('resize', closeCitaMenu);
+    function openCitaMenu(grupo, anchor, abrir) {
+      closeCitaMenu();
+      const m = document.createElement('div'); m.className = 'cita-menu'; m.setAttribute('role', 'menu');
+      grupo.forEach((c, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = '📖 ' + c.ref.display; b.setAttribute('role', 'menuitem');
+        b.addEventListener('click', () => { closeCitaMenu(); abrir(grupo.map(x => x.ref), i); });
+        m.append(b);
+      });
+      document.body.append(m);
+      const a = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+      const left = Math.min(window.innerWidth - mw - 8, a.right + 8);
+      const top = Math.max(8, Math.min(window.innerHeight - mh - 8, a.top + a.height / 2 - mh / 2));
+      m.style.left = Math.max(8, left) + 'px'; m.style.top = top + 'px';
+      citaMenuEl = m;
+    }
+    // k: píxeles por unidad de página (o null → porcentajes del recorte r)
+    function citasLayer(cs, r, k, abrir) {
+      const layer = document.createElement('div'); layer.className = 'citas';
+      if (!cs || !cs.length) return layer;
+      const X = v => k ? (v - r.x) * k + 'px' : (v - r.x) / r.w * 100 + '%';
+      const Y = v => k ? (v - r.y) * k + 'px' : (v - r.y) / r.h * 100 + '%';
+      const W = v => k ? v * k + 'px' : v / r.w * 100 + '%';
+      const Hh = v => k ? v * k + 'px' : v / r.h * 100 + '%';
+      const stop = e => e.stopPropagation();
+      if (!IS_PHONE()) {
+        cs.forEach(c => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'cita-hit';
+          b.title = 'Leer ' + c.ref.display; b.setAttribute('aria-label', 'Leer ' + c.ref.display);
+          b.style.left = X(c.x - 1); b.style.top = Y(c.y); b.style.width = W(c.w + 2); b.style.height = Hh(c.h);
+          b.addEventListener('pointerdown', stop); b.addEventListener('mousedown', stop);
+          b.addEventListener('click', e => { e.stopPropagation(); abrir([c.ref], 0); });
+          layer.append(b);
+        });
+      } else {
+        for (const g of groupCitas(cs)) {
+          const minX = Math.min(...g.map(c => c.x));
+          const top = g[0].y, bottom = g[g.length - 1].y + g[g.length - 1].h;
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'cita-grupo'; b.textContent = '📖';
+          b.setAttribute('aria-label', 'Lecturas: ' + g.map(c => c.ref.display).join(', '));
+          b.style.left = X(r.x + Math.max(6, (minX - r.x) / 2)); b.style.top = Y((top + bottom) / 2);
+          b.addEventListener('pointerdown', stop); b.addEventListener('mousedown', stop);
+          b.addEventListener('click', e => { e.stopPropagation(); openCitaMenu(g, b, abrir); });
+          layer.append(b);
+        }
+      }
+      return layer;
+    }
+
+    /* Altura visible real (dispositivos antiguos sin unidades dvh: las barras del sistema tapaban la parte de abajo) */
+    function fijarAltura() { document.body.style.height = window.innerHeight + 'px'; }
+    fijarAltura();
+    window.addEventListener('resize', fijarAltura);
+    window.addEventListener('orientationchange', () => setTimeout(fijarAltura, 300));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fijarAltura);
 
     btnBible.addEventListener('click', () => {
       const refs = currentRefs = extractRefs(lastExtractedText);

@@ -78,8 +78,10 @@
     .fabs {
       opacity: .4; transition: opacity .5s ease;
       position: fixed; z-index: 25; display: flex; gap: calc(var(--btn) * .14);
+      right: calc(0px + 16px);
       right: calc(env(safe-area-inset-right) + 16px);
-      bottom: calc(env(safe-area-inset-bottom) + 16px);
+      bottom: calc(16px + var(--vb, 0px));
+      bottom: calc(env(safe-area-inset-bottom) + 16px + var(--vb, 0px));
     }
     .fabs.active { opacity: 1; transition-duration: .15s; }
     .fab {
@@ -107,6 +109,7 @@
     /* ---- Reloj (hora de Madrid) ---- */
     #clock {
       position: fixed; z-index: 26;
+      top: calc(0px + 8px); left: calc(0px + 10px);
       top: calc(env(safe-area-inset-top) + 8px); left: calc(env(safe-area-inset-left) + 10px);
       --k: 1;                                   /* tamaño: 1 normal, 2 o más durante el aviso */
       height: calc(32px * var(--k)); padding: 0 calc(14px * var(--k)); border-radius: 999px;
@@ -125,7 +128,8 @@
     /* ---- Monaguillos: icono y panel ---- */
     #btnMonag {
       position: fixed; z-index: 25;
-      left: calc(env(safe-area-inset-left) + 16px); bottom: calc(env(safe-area-inset-bottom) + 16px);
+      left: 16px; bottom: calc(16px + var(--vb, 0px));
+      left: calc(env(safe-area-inset-left) + 16px); bottom: calc(env(safe-area-inset-bottom) + 16px + var(--vb, 0px));
       width: 50px; height: 50px; border-radius: 12px; border: none; padding: 3px; cursor: pointer;
       background: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.35), 0 2px 5px rgba(0,0,0,.25);
       opacity: .4; transition: opacity .5s ease, transform .12s;
@@ -138,6 +142,7 @@
       background: #2a211b url('monaguillos/fondo.jpg') center / cover no-repeat;
       box-shadow: 6px 0 24px rgba(0,0,0,.35);
       display: flex; align-items: center; justify-content: center;
+      padding: calc(0px + 56px) 10px calc(0px + 16px) calc(0px + 10px);
       padding: calc(env(safe-area-inset-top) + 56px) 10px calc(env(safe-area-inset-bottom) + 16px) calc(env(safe-area-inset-left) + 10px);
       transform: translateX(-102%); transition: transform .35s ease; overflow-y: auto;
     }
@@ -161,14 +166,118 @@
     #monag .sin { flex: 0 0 auto; width: clamp(52px, 15vw, 150px); color: #F0E8DC; font-size: 12px; }
     #monag .vacio { color: #F0E8DC; text-align: center; font-size: 14px; }
     #btnMonagClose {
+      position: absolute; top: calc(0px + 10px); right: 10px;
       position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 10px;
       width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer;
       background: rgba(41,36,32,.9); color: #F0E8DC; font-size: 22px; line-height: 1;
       box-shadow: 0 3px 10px rgba(0,0,0,.4);
     }
 
+
+    /* ---- Citas bíblicas sobre la página ---- */
+    .citas { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+    .cita-hit {
+      position: absolute; pointer-events: auto; cursor: pointer; padding: 0; margin: 0;
+      background: rgba(216,137,114,.13); border: none; border-bottom: 1.5px dotted #C0634A; border-radius: 2px;
+      transition: background-color .15s;
+    }
+    .cita-hit:hover, .cita-hit:focus-visible { background: rgba(216,137,114,.32); outline: none; }
+    .cita-grupo {
+      position: absolute; pointer-events: auto; cursor: pointer; transform: translate(-50%, -50%);
+      width: 26px; height: 26px; border-radius: 50%; border: none; padding: 0;
+      background: #CD8B75; color: #171310; font-size: 13px; line-height: 26px; text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    }
+    .cita-grupo:active { transform: translate(-50%, -50%) scale(.9); }
+    .cita-menu {
+      position: fixed; z-index: 120; min-width: 170px; max-width: 80vw;
+      background: #201D18; border: 1px solid #37312B; border-radius: 12px; padding: 6px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 4px;
+    }
+    .cita-menu button {
+      text-align: left; background: #292420; color: #F0E8DC; border: 1px solid #37312B; border-radius: 8px;
+      padding: .6rem .8rem; font: 600 .95rem system-ui, -apple-system, sans-serif; cursor: pointer;
+    }
+    .cita-menu button:active, .cita-menu button:hover { border-color: #CD8B75; }
+
+    /* Full-screen Bible text reader */
+    .bible-reader {
+      position: fixed; inset: 0; background: rgba(0,0,0,.78);
+      display: none; flex-direction: column; z-index: 300;
+      padding: 0.5rem;
+    }
+    .bible-reader.open { display: flex; }
+    .bible-reader-box {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      display: flex; flex-direction: column;
+      flex: 1; max-width: 720px; width: 100%; margin: 0 auto;
+      overflow: hidden; box-shadow: 0 8px 32px rgba(0,0,0,.5);
+    }
+    .bible-reader-header {
+      background: var(--btn2); color: var(--text); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0.65rem 0.9rem; flex-shrink: 0; gap: 0.5rem;
+    }
+    .bible-reader-header h3 {
+      font-size: 1rem; font-weight: 600; margin: 0; color: var(--accent-alt);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1;
+    }
+    .bible-reader-close {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      width: 36px; height: 36px; border-radius: 50%; font-size: 1.35rem;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .bible-reader-close:active { background: var(--border); }
+    .bible-reader-body {
+      flex: 1; overflow-y: auto; padding: 1.1rem 1.2rem 1.4rem;
+      -webkit-overflow-scrolling: touch; line-height: 1.65; font-size: 1.05rem;
+      color: var(--text);
+    }
+    .bible-reader-body .verse { margin-bottom: 0.7rem; }
+    .bible-reader-body .verse-gap { text-align: center; color: var(--muted); margin: -.2rem 0 .5rem; }
+    .bible-reader-body .bible-src { margin-top: 1.2rem; padding-top: .7rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .8rem; text-align: center; }
+    .bible-reader-body .verse-num {
+      font-weight: 700; color: var(--accent-alt); margin-right: 0.35rem;
+      font-size: 0.9rem;
+    }
+    .bible-reader-body .loading { text-align: center; color: var(--muted); padding: 2.5rem 1rem; }
+    .bible-reader-body .error { text-align: center; color: var(--accent-alt); padding: 1.5rem 1rem; }
+    .bible-reader-close[hidden] { display: none; }
+    .homily-head { flex: 1; min-width: 0; }
+    .homily-head h3 { display: block; }
+    .homily-byline { font-size: .78rem; color: var(--muted); margin-top: .15rem; line-height: 1.3; }
+    .homily-byline a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+    .homily-byline a:hover { text-decoration: underline; }
+    .homily-body p { margin: 0 0 .9rem; }
+    .homily-meta { color: var(--muted); font-size: .88rem; line-height: 1.45; margin-bottom: 1.1rem; padding-bottom: .9rem; border-bottom: 1px solid var(--border); }
+    .homily-meta strong { color: var(--accent); font-weight: 600; }
+    .homily-h { font-size: 1.15rem; color: var(--accent-alt); margin: 0 0 .4rem; line-height: 1.3; }
+    .homily-list { list-style: none; }
+    .homily-list button {
+      width: 100%; text-align: left; background: var(--btn2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: .75rem .9rem; margin-bottom: .6rem;
+      cursor: pointer; font: inherit; line-height: 1.35;
+    }
+    .homily-list button:hover { border-color: var(--accent); }
+    .homily-author { margin: 1rem 0 .55rem; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+    .homily-author:first-child { margin-top: 0; }
+    .homily-list .t { display: block; font-weight: 600; color: var(--accent-alt); font-size: 1rem; }
+    .homily-list .s { display: block; color: var(--muted); font-size: .84rem; margin-top: .2rem; }
+    .homily-intro { color: var(--muted); font-size: .9rem; margin-bottom: .9rem; }
+    .bible-reader-footer {
+      border-top: 1px solid var(--border); padding: 0.7rem 1rem;
+      text-align: center; flex-shrink: 0; background: var(--card);
+    }
+    .bible-reader-footer a {
+      color: var(--accent); font-size: 0.9rem; text-decoration: none; font-weight: 500;
+    }
+    .bible-reader-footer a:hover { text-decoration: underline; }
+    #bibleReader { z-index: 110; }
+
     /* ---- Aviso breve ---- */
     #toast {
+      position: fixed; z-index: 40; left: 50%; top: calc(0px + 14px);
       position: fixed; z-index: 40; left: 50%; top: calc(env(safe-area-inset-top) + 14px);
       transform: translate(-50%, -12px); opacity: 0; pointer-events: none;
       background: rgba(41,36,32,.95); color: var(--text); border: 1px solid var(--border);
@@ -210,6 +319,25 @@
     <button id="btnMonagClose" title="Cerrar" aria-label="Cerrar">×</button>
     <div class="lista" id="monagLista"></div>
   </aside>
+
+  <!-- Full-screen Bible text reader -->
+  <div class="bible-reader" id="bibleReader">
+    <div class="bible-reader-box">
+      <div class="bible-reader-header">
+        <h3 id="bibleReaderTitle">Lectura</h3>
+        <button class="bible-reader-close" id="btnCloseReader" title="Cerrar">×</button>
+      </div>
+      <div class="bible-reader-body" id="bibleReaderBody">
+        <div class="loading">Cargando texto…</div>
+      </div>
+      <div class="bible-reader-footer">
+        <a id="bibleExternalLink" href="https://javierscervera-rgb.github.io/Herramientas/Biblia.html" target="_blank" rel="noopener">
+          Abrir en Biblia Interactiva ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
 
   <div id="toast" role="status" aria-live="polite"></div>
 
@@ -270,7 +398,7 @@
     }
     // La página (ya recortada) cabe entera en pantalla.
     function layoutFor(r) {
-      const W = stage.clientWidth, H = stage.clientHeight, s = safe();
+      const W = stage.clientWidth, H = Math.min(stage.clientHeight, window.innerHeight || stage.clientHeight), s = safe();
       const top = s.t + 8 + 32 + 8;          // bajo el reloj
       const availW = W - s.l - s.r, availH = H - top - Math.max(s.b, 8);
       const scale = Math.min(availW / r.w, availH / r.h);
@@ -324,7 +452,8 @@
         const s = scaleFor(r, lay.scale);
         const canvas = await drawPage(pg, r, s);
         const hits = await findWords(num, pg);
-        return { canvas, lay, r, s, hits };
+        const citas = await getCitas(num, pg);
+        return { canvas, lay, r, s, hits, citas };
       })();
       job.catch(() => renders.delete(num));
       renders.set(num, job);
@@ -426,7 +555,7 @@
       page = num;
       cur = { num, lay: res.lay, r: res.r, s: res.s };
       zv.z = 1; zv.tx = 0; zv.ty = 0; stage.classList.remove('zoomed'); sharpSeq++;
-      sheet.replaceChildren(res.canvas, marksLayer(res));
+      sheet.replaceChildren(res.canvas, marksLayer(res), citasLayer(res.citas, res.r, res.lay.scale, abrirCitas));
       placeSheet(res.lay);
       sheet.classList.remove('anim');
       sheet.style.transform = dir ? `translateX(${dir > 0 ? 110 : -110}vw)` : 'none';
@@ -434,6 +563,318 @@
       paintTodayBtn();
       prefetchAround(num);
     }
+
+
+    /* =========================================================
+       LECTOR DE LA BIBLIA (texto de biblia.json, Conferencia Episcopal Española)
+       ========================================================= */
+    const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const BIBLIA_BASE = 'https://javierscervera-rgb.github.io/Herramientas/Biblia.html';
+
+    const BOOK_MAP = {
+      'gn':'GN','gén':'GN','gen':'GN','1sam':'1S','2sam':'2S','1crón':'1CRO','2crón':'2CRO','1mac':'1M','2mac':'2M','neh':'NE','1pe':'1P','2pe':'2P','1jn':'1JN','flm':'FLM','jds':'JDS','jud':'JDS','genesis':'GN','génesis':'GN',
+      'ex':'EX','éx':'EX','exodo':'EX','éxodo':'EX',
+      'lv':'LV','lev':'LV','levítico':'LV','levitico':'LV',
+      'nm':'NM','núm':'NM','num':'NM','números':'NM','numeros':'NM',
+      'dt':'DT','deut':'DT','deuteronomio':'DT',
+      'jos':'JOS','josué':'JOS','josue':'JOS',
+      'jue':'JC','jc':'JC','jueces':'JC',
+      'rut':'RT','rt':'RT',
+      '1s':'1S','1sam':'1S','1samuel':'1S',
+      '2s':'2S','2sam':'2S','2samuel':'2S',
+      '1r':'1R','1re':'1R','1reyes':'1R',
+      '2r':'2R','2re':'2R','2reyes':'2R',
+      '1cr':'1CRO','1crón':'1CRO','1cron':'1CRO','1crónicas':'1CRO',
+      '2cr':'2CRO','2crón':'2CRO','2cron':'2CRO',
+      'esd':'ESD','esdras':'ESD',
+      'ne':'NE','neh':'NE','nehemías':'NE','nehemias':'NE',
+      'tob':'TB','tb':'TB','tobías':'TB','tobias':'TB',
+      'jdt':'JDT','judit':'JDT',
+      'est':'EST','ester':'EST',
+      '1m':'1M','1mac':'1M','1macabeos':'1M',
+      '2m':'2M','2mac':'2M','2macabeos':'2M',
+      'job':'JB','jb':'JB',
+      'sal':'SAL','salmo':'SAL','salmos':'SAL',
+      'prov':'PR','pr':'PR','proverbios':'PR',
+      'ecl':'QO','qo':'QO','eclesiastés':'QO','eclesiastes':'QO',
+      'cant':'CT','ct':'CT','cantar':'CT',
+      'sab':'SB','sb':'SB','sabiduría':'SB','sabiduria':'SB',
+      'eclo':'SI','si':'SI','eclo':'SI','eclesiástico':'SI','eclesiastico':'SI',
+      'is':'IS','is.':'IS','isaías':'IS','isaias':'IS',
+      'jer':'JR','jr':'JR','jeremías':'JR','jeremias':'JR',
+      'lam':'LM','lm':'LM','lamentaciones':'LM',
+      'bar':'BA','ba':'BA','baruc':'BA',
+      'ez':'EZ','ezeq':'EZ','ezequiel':'EZ',
+      'dan':'DN','dn':'DN','daniel':'DN',
+      'os':'OS','oseas':'OS',
+      'jl':'JL','joel':'JL',
+      'am':'AM','amós':'AM','amos':'AM',
+      'abd':'AB','ab':'AB','abdías':'AB',
+      'jon':'JON','jonás':'JON','jonas':'JON',
+      'miq':'MI','mi':'MI','miqueas':'MI',
+      'nah':'NA','na':'NA','nahúm':'NA','nahum':'NA',
+      'hab':'HA','ha':'HA','habacuc':'HA',
+      'sof':'SO','so':'SO','sofonías':'SO',
+      'ag':'AG','ageo':'AG','hageo':'AG',
+      'zac':'ZA','za':'ZA','zacarías':'ZA',
+      'mal':'ML','ml':'ML','malaquías':'ML',
+      'mt':'MT','mateo':'MT',
+      'mc':'MC','marcos':'MC',
+      'lc':'LC','lucas':'LC',
+      'jn':'JN','juan':'JN',
+      'hch':'HCH','hechos':'HCH',
+      'rom':'RM','rm':'RM','romanos':'RM',
+      '1cor':'1CO','1co':'1CO','1corintios':'1CO',
+      '2cor':'2CO','2co':'2CO','2corintios':'2CO',
+      'gal':'GA','ga':'GA','gál':'GA','gálatas':'GA','galatas':'GA',
+      'ef':'EF','efesios':'EF',
+      'flp':'FLP','fil':'FLP','filipenses':'FLP',
+      'col':'COL','colosenses':'COL',
+      '1tes':'1TS','1ts':'1TS','1tesalonicenses':'1TS',
+      '2tes':'2TS','2ts':'2TS',
+      '1tim':'1TM','1tm':'1TM','1timoteo':'1TM',
+      '2tim':'2TM','2tm':'2TM',
+      'tit':'TT','tt':'TT','tito':'TT',
+      'flm':'FLM','filemón':'FLM','filemon':'FLM',
+      'heb':'HB','hb':'HB','hebreos':'HB',
+      'sant':'ST','st':'ST','santiago':'ST',
+      '1pe':'1P','1p':'1P','1pedro':'1P',
+      '2pe':'2P','2p':'2P','2pedro':'2P',
+      '1jn':'1JN','1juan':'1JN',
+      '2jn':'2JN','2juan':'2JN',
+      '3jn':'3JN','3juan':'3JN',
+      'jds':'JDS','judas':'JDS',
+      'ap':'AP','apoc':'AP','apocalipsis':'AP'
+    };
+
+    function extractRefs(text) {
+      if (!text) return [];
+      // Libro + capítulo + versículos completos (p. ej. "Mt 7, 21. 24-27", "Mt 9, 36 - 10, 8", "Sal 71")
+      const re = /(^|[^0-9A-Za-záéíóúÁÉÍÓÚñÑ])((?:[123]\s*)?[A-Za-záéíóúÁÉÍÓÚñÑ]{1,12}\.?)\s+(\d{1,3})(?:\s*[,:]\s*(\d{1,3}[a-d]?(?:\s*(?:[-–—]+|[.,])\s*\d{1,3}[a-d]?)*))?/g;
+      const found = [];
+      const seen = new Set();
+      let m;
+      while ((m = re.exec(text)) !== null) {
+        let bookRaw = m[2].replace(/\./g, '').trim().toLowerCase().replace(/\s+/g, '');
+        if (bookRaw === 'salmo' || bookRaw === 'salmos') bookRaw = 'sal';
+        if (bookRaw === 'romanos') bookRaw = 'rom';
+        if (bookRaw === 'gálatas' || bookRaw === 'galatas') bookRaw = 'gal';
+        const bookId = BOOK_MAP[bookRaw];
+        if (!bookId) continue;
+        const chap = +m[3];
+        const spec = (m[4] || '').replace(/[.,]\s*$/, '').trim();
+        const bookTxt = m[2].replace(/\.$/, '').replace(/^([123])\s*/, '$1 ');
+        const display = bookTxt + ' ' + chap + (spec ? ', ' + spec : '');
+        const key = bookId + '|' + chap + '|' + spec.replace(/\s+/g, '');
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const segs = parseSpec(chap, spec);
+        let url = BIBLIA_BASE + '#/' + bookId + '/' + chap;
+        if (segs.length && segs[0].v1) url += '/' + segs[0].v1;
+        found.push({ display, url, bookId, chap, segs });
+      }
+      return found;
+    }
+
+    // "21. 24-27" → [{c:7,v1:21,v2:21},{c:7,v1:24,v2:27}];  "36 - 10, 8" → [{c:9,v1:36,c2:10,v2:8}]
+    function parseSpec(chap, spec) {
+      if (!spec) return [{ c: chap }];               // capítulo entero
+      const segs = []; let c = chap;
+      for (let part of spec.split(/\s*\.\s*/)) {
+        part = part.trim(); if (!part) continue;
+        const mm = part.match(/^(?:(\d+)\s*,\s*)?(\d+)[a-d]?(?:\s*[-–—]+\s*(?:(\d+)\s*,\s*)?(\d+)[a-d]?)?$/);
+        if (!mm) continue;
+        if (mm[1]) c = +mm[1];
+        const v1 = +mm[2];
+        if (mm[3]) { segs.push({ c, v1, c2: +mm[3], v2: +mm[4] }); c = +mm[3]; }
+        else segs.push({ c, v1, v2: mm[4] ? +mm[4] : v1 });
+      }
+      return segs.length ? segs : [{ c: chap }];
+    }
+
+    /* ---- Texto bíblico: Biblia de la Conferencia Episcopal (biblia.json, misma carpeta) ---- */
+    const BIBLIA_JSON_URL = './biblia.json';
+    const ID2KEY = {
+      GN:'Gén', EX:'Éx', LV:'Lev', NM:'Núm', DT:'Dt', JOS:'Jos', JC:'Jue', RT:'Rut', '1S':'1 Sam', '2S':'2 Sam',
+      '1R':'1 Re', '2R':'2 Re', '1CRO':'1 Crón', '2CRO':'2 Crón', ESD:'Esd', NE:'Neh', TB:'Tob', JDT:'Jdt', EST:'Est',
+      '1M':'1 Mac', '2M':'2 Mac', JB:'Job', SAL:'Sal', PR:'Prov', QO:'Ecl', CT:'Cant', SB:'Sab', SI:'Eclo', IS:'Is',
+      JR:'Jer', LM:'Lam', BA:'Bar', EZ:'Ez', DN:'Dan', OS:'Os', JL:'Jl', AM:'Am', AB:'Abd', JON:'Jon', MI:'Miq',
+      NA:'Nah', HA:'Hab', SO:'Sof', AG:'Ag', ZA:'Zac', ML:'Mal', MT:'Mt', MC:'Mc', LC:'Lc', JN:'Jn', HCH:'Hch',
+      RM:'Rom', '1CO':'1 Cor', '2CO':'2 Cor', GA:'Gal', EF:'Ef', FLP:'Flp', COL:'Col', '1TS':'1 Tes', '2TS':'2 Tes',
+      '1TM':'1 Tim', '2TM':'2 Tim', TT:'Tit', FLM:'Flm', HB:'Heb', ST:'Sant', '1P':'1 Pe', '2P':'2 Pe',
+      '1JN':'1 Jn', '2JN':'2 Jn', '3JN':'3 Jn', JDS:'Jds', AP:'Ap'
+    };
+    let bibliaPromise = null;
+    function loadBiblia() {
+      if (!bibliaPromise) {
+        bibliaPromise = fetch(BIBLIA_JSON_URL)
+          .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+          .catch(e => { bibliaPromise = null; throw e; });
+      }
+      return bibliaPromise;
+    }
+    // Los libros litúrgicos citan los salmos con la numeración griega; biblia.json usa la hebrea
+    function salmoHebreo(n) {
+      if (n <= 8 || n >= 148) return n;
+      if (n === 9) return 9;            // 9-10 hebreos
+      if (n <= 112) return n + 1;
+      if (n === 113) return 114;        // 114-115 hebreos
+      if (n <= 115) return 116;
+      if (n <= 145) return n + 1;
+      return 147;                       // 146-147 griegos
+    }
+    const numSort = obj => Object.keys(obj).map(Number).filter(n => !isNaN(n)).sort((a, b) => a - b);
+
+    function getPassageCEE(bible, ref) {
+      const book = bible[ID2KEY[ref.bookId]];
+      if (!book) return null;
+      const out = []; // {c, v, t} o {gap:true}
+      const isSal = ref.bookId === 'SAL';
+      const chapKey = c => String(isSal ? salmoHebreo(c) : c);
+      const pushRange = (c, from, to) => {
+        const ch = book[chapKey(c)]; if (!ch) return;
+        for (const v of numSort(ch)) if (v >= from && v <= to) out.push({ c: +chapKey(c), v, t: ch[v] });
+      };
+      ref.segs.forEach((sg, i) => {
+        if (i && out.length) out.push({ gap: true });
+        if (!sg.v1) pushRange(sg.c, 0, 9999);
+        else if (sg.c2) { pushRange(sg.c, sg.v1, 9999); pushRange(sg.c2, 0, sg.v2); }
+        else pushRange(sg.c, sg.v1, Math.max(sg.v1, sg.v2));
+      });
+      return out.length ? out : null;
+    }
+
+    const bibleReader = $('bibleReader'), bibleReaderTitle = $('bibleReaderTitle'), bibleReaderBody = $('bibleReaderBody'), bibleExternalLink = $('bibleExternalLink');
+    let currentRefs = [];
+    function abrirCitas(refs, i) { currentRefs = refs; openReader(i); }
+    async function openReader(idx) {
+      const ref = currentRefs[idx]; if (!ref) return;
+      bibleReaderTitle.textContent = ref.display;
+      bibleReaderBody.innerHTML = '<div class="loading">Cargando texto…</div>';
+      bibleExternalLink.href = ref.url;
+      bibleReader.classList.add('open');
+      try {
+        const bible = await loadBiblia();
+        const verses = getPassageCEE(bible, ref);
+        if (!verses) throw new Error('cita no encontrada');
+        const multiChap = new Set(verses.filter(v => !v.gap).map(v => v.c)).size > 1;
+        bibleReaderBody.innerHTML = verses.map(v => v.gap
+          ? '<div class="verse-gap">…</div>'
+          : '<div class="verse"><span class="verse-num">' + (multiChap ? v.c + ',' : '') + v.v + '</span>' + esc(v.t) + '</div>'
+        ).join('') + '<div class="bible-src">Sagrada Biblia · Conferencia Episcopal Española</div>';
+        bibleReaderBody.scrollTop = 0;
+      } catch (e) {
+        bibleReaderBody.innerHTML = '<div class="error">No se pudo cargar el texto aquí.<br>Pulsa el enlace de abajo para verlo en la Biblia Interactiva.</div>';
+      }
+    }
+    function cerrarLector() { bibleReader.classList.remove('open'); bibleReaderBody.innerHTML = ''; }
+    $('btnCloseReader').addEventListener('click', cerrarLector);
+    bibleReader.addEventListener('click', e => { if (e.target === bibleReader) cerrarLector(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && bibleReader.classList.contains('open')) cerrarLector(); });
+
+    /* =========================================================
+       CITAS BÍBLICAS SOBRE LA PÁGINA
+       Tablet y ordenador: cada cita es un botón.
+       Móvil: un botón 📖 en el margen izquierdo de cada grupo de lecturas.
+       ========================================================= */
+    const citasCache = new Map();
+    const IS_PHONE = () => window.matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600;
+    const REF_SOLA = /^(?:[123]\s?)?[A-Za-zÁÉÍÓÚáéíóúÑñ]{1,6}\.?\s+\d{1,3}(?:\s*,\s*[\d\s.,\-–—a-d]+)?$/;
+    async function getCitas(num, pg) {
+      if (citasCache.has(num)) return citasCache.get(num);
+      const out = [];
+      try {
+        const vp = pg.getViewport({ scale: 1 });
+        const tc = await pg.getTextContent();
+        for (const it of tc.items) {
+          const raw = it.str || '';
+          const m = raw.match(/^(\s*[-–]?\s*)(.*?)\s*$/);
+          const core = m[2].replace(/[.,;]$/, '');
+          if (!core || !REF_SOLA.test(core)) continue;          // solo trozos que son únicamente una cita
+          const refs = extractRefs(core);
+          if (refs.length !== 1) continue;
+          const t = pdfjsLib.Util.transform(vp.transform, it.transform);
+          const fh = Math.hypot(t[2], t[3]) || 10;
+          const lead = raw.length ? m[1].length / raw.length : 0;
+          out.push({ ref: refs[0], x: t[4] + it.width * lead, y: t[5] - fh * 0.86, w: it.width * (1 - lead), h: fh * 1.14 });
+        }
+      } catch (_) {}
+      out.sort((a, b) => a.y - b.y || a.x - b.x);
+      citasCache.set(num, out);
+      return out;
+    }
+    // Lecturas seguidas (la de un mismo día) forman un grupo
+    function groupCitas(cs) {
+      const g = [];
+      for (const c of cs) {
+        const last = g[g.length - 1];
+        if (last && c.y - last[last.length - 1].y < 48) last.push(c); else g.push([c]);
+      }
+      return g;
+    }
+    let citaMenuEl = null;
+    function closeCitaMenu() { if (citaMenuEl) { citaMenuEl.remove(); citaMenuEl = null; } }
+    document.addEventListener('pointerdown', e => { if (citaMenuEl && !citaMenuEl.contains(e.target) && !e.target.closest('.cita-grupo')) closeCitaMenu(); }, true);
+    window.addEventListener('resize', closeCitaMenu);
+    function openCitaMenu(grupo, anchor, abrir) {
+      closeCitaMenu();
+      const m = document.createElement('div'); m.className = 'cita-menu'; m.setAttribute('role', 'menu');
+      grupo.forEach((c, i) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = '📖 ' + c.ref.display; b.setAttribute('role', 'menuitem');
+        b.addEventListener('click', () => { closeCitaMenu(); abrir(grupo.map(x => x.ref), i); });
+        m.append(b);
+      });
+      document.body.append(m);
+      const a = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+      const left = Math.min(window.innerWidth - mw - 8, a.right + 8);
+      const top = Math.max(8, Math.min(window.innerHeight - mh - 8, a.top + a.height / 2 - mh / 2));
+      m.style.left = Math.max(8, left) + 'px'; m.style.top = top + 'px';
+      citaMenuEl = m;
+    }
+    // k: píxeles por unidad de página (o null → porcentajes del recorte r)
+    function citasLayer(cs, r, k, abrir) {
+      const layer = document.createElement('div'); layer.className = 'citas';
+      if (!cs || !cs.length) return layer;
+      const X = v => k ? (v - r.x) * k + 'px' : (v - r.x) / r.w * 100 + '%';
+      const Y = v => k ? (v - r.y) * k + 'px' : (v - r.y) / r.h * 100 + '%';
+      const W = v => k ? v * k + 'px' : v / r.w * 100 + '%';
+      const Hh = v => k ? v * k + 'px' : v / r.h * 100 + '%';
+      const stop = e => e.stopPropagation();
+      if (!IS_PHONE()) {
+        cs.forEach(c => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'cita-hit';
+          b.title = 'Leer ' + c.ref.display; b.setAttribute('aria-label', 'Leer ' + c.ref.display);
+          b.style.left = X(c.x - 1); b.style.top = Y(c.y); b.style.width = W(c.w + 2); b.style.height = Hh(c.h);
+          b.addEventListener('pointerdown', stop); b.addEventListener('mousedown', stop);
+          b.addEventListener('click', e => { e.stopPropagation(); abrir([c.ref], 0); });
+          layer.append(b);
+        });
+      } else {
+        for (const g of groupCitas(cs)) {
+          const minX = Math.min(...g.map(c => c.x));
+          const top = g[0].y, bottom = g[g.length - 1].y + g[g.length - 1].h;
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'cita-grupo'; b.textContent = '📖';
+          b.setAttribute('aria-label', 'Lecturas: ' + g.map(c => c.ref.display).join(', '));
+          b.style.left = X(r.x + Math.max(6, (minX - r.x) / 2)); b.style.top = Y((top + bottom) / 2);
+          b.addEventListener('pointerdown', stop); b.addEventListener('mousedown', stop);
+          b.addEventListener('click', e => { e.stopPropagation(); openCitaMenu(g, b, abrir); });
+          layer.append(b);
+        }
+      }
+      return layer;
+    }
+
+    /* Altura visible real: en dispositivos antiguos las barras del sistema tapaban la parte de abajo */
+    function fijarAltura() {
+      const vh = window.innerHeight;
+      stage.style.bottom = 'auto'; stage.style.height = vh + 'px';
+      const gap = Math.max(0, document.documentElement.clientHeight - vh);
+      document.documentElement.style.setProperty('--vb', gap + 'px');
+    }
+    fijarAltura();
+    window.addEventListener('resize', fijarAltura);
+    window.addEventListener('orientationchange', () => setTimeout(fijarAltura, 300));
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fijarAltura);
 
     /* ---------- Navegación ---------- */
     function userNav() { lastNav = Date.now(); }
@@ -545,6 +986,7 @@
     }
 
     stage.addEventListener('pointerdown', e => {
+      if (e.target.closest && e.target.closest('.cita-hit, .cita-grupo')) return;
       if (page === null || (e.pointerType === 'mouse' && e.button !== 0)) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       try { stage.setPointerCapture(e.pointerId); } catch (_) {}
@@ -629,6 +1071,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.target === dateInput) return;
+      if (bibleReader.classList.contains('open')) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') next();
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
       else if (e.key === 'Home' || e.key === 't') goToday();
