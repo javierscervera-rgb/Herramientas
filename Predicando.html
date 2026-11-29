@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Predicando · Herramientas</title>
+<meta name="description" content="Editor para escribir, preparar y predicar homilías">
+<meta name="theme-color" content="#171310">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{
+  --bg:#171310;            /* fondo principal: negro cálido */
+  --panel:#201D18;         /* tarjetas y paneles: marrón carbón */
+  --accent:#CD8B75;        /* acento: salmón / terracota suave */
+  --btn2:#292420;          /* botones secundarios: marrón oscuro */
+  --text:#F0E8DC;          /* texto principal: marfil cálido */
+  --text2:#AA9D8F;         /* texto secundario: gris topo cálido */
+  --border:#37312B;        /* bordes: marrón grisáceo */
+  --title:#D88972;         /* salmón alternativo: títulos y botones activos */
+  --on-accent:#171310;
+  --danger:#E5806F;
+  --serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  /* colores de subrayado, resaltado y dibujo */
+  --k0:var(--text); --k1:#E9C34F; --k2:#E0907A; --k3:#7FC488; --k4:#78ACE0; --k5:#C993DD;
+  --h0:rgba(240,232,220,.16); --h1:rgba(233,195,79,.32); --h2:rgba(224,144,122,.32);
+  --h3:rgba(127,196,136,.28); --h4:rgba(120,172,224,.30); --h5:rgba(201,147,221,.30);
+  --voz:rgba(216,137,114,.30);
+  --app-h:100dvh;
+  --fs-w:19px;             /* letra en Escribir y Resaltar */
+  --fs-h:30px;             /* letra en Homilía (se cambia pellizcando) */
+  color-scheme:dark;
+}
+html[data-tema="claro"]{
+  --k1:#B98B00; --k2:#C0553A; --k3:#2F8A43; --k4:#2B6FB3; --k5:#8E46A8;
+  --h0:rgba(42,36,29,.12); --h1:rgba(255,204,40,.45); --h2:rgba(240,140,110,.34);
+  --h3:rgba(110,200,120,.34); --h4:rgba(110,170,235,.34); --h5:rgba(200,140,230,.32);
+  --voz:rgba(181,96,74,.20);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--ui);
+  height:var(--app-h);display:flex;flex-direction:column;overflow:hidden;
+  -webkit-text-size-adjust:100%;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- Cabecera ---------- */
+.top{
+  flex:none;display:flex;align-items:center;gap:8px;
+  padding:calc(env(safe-area-inset-top,0px) + 6px) max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));
+  background:var(--bg);border-bottom:1px solid var(--border);-webkit-user-select:none;user-select:none;
+}
+.logo-btn{flex:none;display:flex;align-items:center;border-radius:10px}
+.logo-btn:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.logo{display:block;height:clamp(32px,5vw,48px);width:auto;max-width:200px}
+.app-name{flex:none;font:700 1.25rem var(--serif);color:var(--title);white-space:nowrap}
+@media (max-width:719px){.app-name{display:none}}
+.modos{flex:1;min-width:0;display:flex;justify-content:center}
+.seg{display:flex;gap:2px;width:100%;max-width:430px;padding:3px;background:var(--btn2);border:1px solid var(--border);border-radius:12px}
+.seg button{
+  flex:1;min-width:0;height:36px;padding:0 6px;border:0;border-radius:9px;background:transparent;color:var(--text2);
+  display:flex;align-items:center;justify-content:center;gap:6px;font-size:.9rem;font-weight:600;white-space:nowrap;
+}
+.seg button svg.i{width:18px;height:18px}
+.seg button[aria-selected="true"]{background:var(--title);color:var(--on-accent)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (max-width:370px){.seg button svg.i{display:none}}
+.ibtn{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--border);background:var(--btn2);color:var(--text)}
+.ibtn:hover{border-color:var(--accent)}
+
+/* ---------- Barras de herramientas ---------- */
+.bar{
+  flex:none;display:flex;align-items:center;gap:6px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--border);
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-user-select:none;user-select:none;
+}
+.bar::-webkit-scrollbar{display:none}
+.bar.wrap{flex-wrap:wrap;justify-content:center;overflow:visible;row-gap:6px}
+.grp{flex:none;display:flex;align-items:center;gap:6px}
+.tb{
+  flex:none;min-width:42px;height:42px;padding:0 10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border:1px solid var(--border);border-radius:10px;background:var(--btn2);color:var(--text);font-size:.92rem;white-space:nowrap;
+}
+.tb:hover{border-color:var(--accent)}
+.tb.on{background:var(--title);border-color:var(--title);color:var(--on-accent)}
+.tb:disabled{opacity:.35;cursor:default}
+.tb .g{font:700 1.05rem/1 var(--serif)}
+.sep{flex:none;width:1px;height:26px;background:var(--border);margin:0 2px}
+.lb{display:none}
+@media (min-width:600px){.lb{display:inline}}
+#barR .sep{display:none}
+.bar.wrap{column-gap:16px}
+body:not([data-mode="escribir"]) #barW,
+body:not([data-mode="resaltar"]) #barR{display:none}
+.sw{flex:none;width:32px;height:32px;padding:0;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 1px var(--border);background:var(--uc)}
+.sw.on{box-shadow:0 0 0 2px var(--text)}
+.sws.off .sw{opacity:.25;pointer-events:none}
+
+/* ---------- Página ---------- */
+#wrap{position:relative;flex:1;min-height:0}
+#sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#page{
+  position:relative;max-width:44rem;margin:0 auto;
+  padding:22px max(18px,env(safe-area-inset-right,0px)) 40vh max(18px,env(safe-area-inset-left,0px));
+  font-family:var(--serif);font-size:var(--fs-w);line-height:1.6;overflow-wrap:break-word;
+}
+#titulo{
+  display:block;width:100%;resize:none;overflow:hidden;border:0;background:transparent;color:var(--title);
+  font:700 1.45em/1.25 var(--serif);padding:0;margin:0 0 .35em;outline:none;position:relative;z-index:1;
+}
+#titulo::placeholder{color:var(--text2);opacity:.75}
+.meta{font:.8rem var(--ui);color:var(--text2);margin:0 0 1.2em;position:relative;z-index:1}
+.ed{position:relative;z-index:1;outline:none;min-height:45vh}
+.ed p,.ed li{margin:0 0 .7em}
+.ed li{margin-bottom:.3em}
+.ed h1,.ed h2{font-size:1.3em;line-height:1.25;color:var(--title);margin:1.1em 0 .5em}
+.ed h3,.ed h4{font-size:1.08em;line-height:1.3;color:var(--accent);margin:1em 0 .4em}
+.ed > :first-child{margin-top:0}
+.ed blockquote{margin:0 0 .8em;padding:.1em 0 .1em .9em;border-left:3px solid var(--accent);font-style:italic}
+.ed ul,.ed ol{margin:0 0 .8em;padding-left:1.4em}
+body[data-mode="escribir"] .ed.vacio::before{content:attr(data-ph);position:absolute;left:0;top:0;color:var(--text2);opacity:.7;pointer-events:none}
+.ed [data-indent="1"]{margin-left:6%}  .ed [data-indent="2"]{margin-left:12%}
+.ed [data-indent="3"]{margin-left:18%} .ed [data-indent="4"]{margin-left:24%}
+.ed [data-indent="5"]{margin-left:30%} .ed [data-indent="6"]{margin-left:36%}
+.ed [data-indent="7"]{margin-left:42%} .ed [data-indent="8"]{margin-left:48%}
+
+/* colores: cada clase kN define el color de línea (--uc) y de fondo (--hb) */
+.k0{--uc:var(--k0);--hb:var(--h0)} .k1{--uc:var(--k1);--hb:var(--h1)} .k2{--uc:var(--k2);--hb:var(--h2)}
+.k3{--uc:var(--k3);--hb:var(--h3)} .k4{--uc:var(--k4);--hb:var(--h4)} .k5{--uc:var(--k5);--hb:var(--h5)}
+.ed span.sb{text-decoration-line:underline;text-decoration-color:var(--uc);text-decoration-thickness:max(2px,.1em);text-underline-offset:.22em;text-decoration-skip-ink:none}
+.ed mark.hl{background:var(--hb);color:inherit;border-radius:.18em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.ed .bh{background:var(--hb);box-shadow:0 0 0 .3em var(--hb);border-radius:.25em}
+.ed .drag{outline:2px dashed var(--accent);outline-offset:5px;border-radius:4px}
+
+#ink{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+#ink .st{fill:none;stroke:var(--uc);stroke-linecap:round;stroke-linejoin:round}
+#ink .st.mk{opacity:.4}
+#pv{position:absolute;inset:0;pointer-events:none;z-index:2}
+.pvr{position:absolute;border-radius:3px}
+.pvr.hl{background:var(--hb)}
+.pvr.sb{border-bottom:3px solid var(--uc)}
+.pvr.er{background:rgba(229,128,111,.16);outline:1px dashed var(--danger)}
+
+/* Resaltar: un dedo marca; en vertical se desplaza. Dibujar: un dedo dibuja, dos desplazan */
+body[data-mode="resaltar"] #page,
+body[data-mode="homilia"] #page{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body[data-mode="resaltar"] #page{touch-action:pan-y;cursor:crosshair}
+body[data-mode="resaltar"][data-draw] #page{touch-action:none}
+
+/* Homilía */
+body[data-mode="homilia"] #sc{touch-action:pan-y}
+body[data-mode="homilia"] #page{font-size:var(--fs-h);line-height:1.5;max-width:36em;padding-bottom:70vh;touch-action:pan-y;-webkit-hyphens:auto;hyphens:auto}
+body[data-mode="homilia"] #titulo{font-size:1.15em}
+body[data-mode="homilia"] .meta{display:none}
+body[data-mode="homilia"] .ed{min-height:0}
+::highlight(voz){background-color:var(--voz)}
+.guia{position:absolute;top:calc(33.333% - 9px);left:4px;width:0;height:0;border:9px solid transparent;border-left:12px solid var(--accent);border-right:0;z-index:4;pointer-events:none;opacity:.9}
+.hctl{
+  position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);z-index:5;
+  display:flex;align-items:center;gap:6px;padding:6px;max-width:calc(100% - 16px);
+  background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.4);
+  transition:opacity .3s,transform .3s;-webkit-user-select:none;user-select:none;
+}
+.hctl.oculto{opacity:0;pointer-events:none;transform:translate(-50%,14px)}
+.hctl .tb{height:46px;min-width:46px;border-radius:12px}
+.hctl .mic{padding:0 14px;font-weight:600}
+.hctl .mic.on{background:var(--title);border-color:var(--title);color:var(--on-accent)}
+.hctl .mic.on .dot{animation:pulso 1.4s ease-in-out infinite}
+@keyframes pulso{0%,100%{opacity:1}50%{opacity:.25}}
+.reloj{flex:none;min-width:3.4em;padding:0 4px;text-align:center;font:600 .95rem var(--ui);font-variant-numeric:tabular-nums;color:var(--text2);background:none;border:0;height:46px}
+.oido{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);max-width:100%;margin-bottom:6px;padding:3px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--border);font:.78rem var(--ui);color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.oido:empty{display:none}
+.hctl .sol{display:none}
+html[data-tema="claro"] .hctl .sol{display:block}
+html[data-tema="claro"] .hctl .luna{display:none}
+@media (prefers-reduced-motion:reduce){.hctl{transition:none}.hctl .mic.on .dot{animation:none}}
+
+/* ---------- Ventanas ---------- */
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:0;width:min(92vw,30rem);max-height:86dvh;overflow:auto}
+dialog::backdrop{background:rgba(10,8,7,.7)}
+.dh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 14px 10px 16px;background:var(--panel);border-bottom:1px solid var(--border)}
+.dh h2{margin:0;font:700 1.15rem var(--serif);color:var(--title)}
+.db{padding:12px 16px 16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--border);background:var(--btn2);color:var(--text);font-size:.95rem}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.w{width:100%}
+.docs{list-style:none;margin:12px 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.doc{display:flex;align-items:stretch;gap:6px;min-width:0}
+.doc .open{flex:1;min-width:0;text-align:left;padding:9px 12px;border-radius:11px;border:1px solid var(--border);background:var(--bg);color:var(--text);display:flex;flex-direction:column;gap:2px}
+.doc.cur .open{border-color:var(--accent)}
+.doc .dt{display:block;max-width:100%;font:600 1rem var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc .dm{display:block;max-width:100%;font-size:.78rem;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc .mini{flex:none;width:44px;border-radius:11px;border:1px solid var(--border);background:var(--btn2);color:var(--text2);display:grid;place-items:center}
+.doc .mini:hover{color:var(--text);border-color:var(--accent)}
+.doc .mini.seguro{width:auto;padding:0 10px;background:var(--danger);border-color:var(--danger);color:#fff;font-size:.85rem;font-weight:600}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.nota{font-size:.8rem;color:var(--text2);margin:12px 0 0;line-height:1.45}
+.ayuda{font-family:var(--serif);line-height:1.55}
+.ayuda h3{font:700 1rem var(--ui);color:var(--title);margin:1.1em 0 .3em}
+.ayuda h3:first-child{margin-top:0}
+.ayuda p,.ayuda li{margin:0 0 .45em}
+.ayuda ul{padding-left:1.2em;margin:0 0 .5em}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translateX(-50%);z-index:50;max-width:min(92vw,30rem);padding:11px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--border);color:var(--text);font-size:.92rem;box-shadow:0 8px 24px rgba(0,0,0,.45);text-align:center}
+
+/* ---------- Brillo del logo al cargar ---------- */
+a:has(> .logo) { position: relative; }
+a > .logo { position: relative; z-index: 1; }
+a:has(> .logo)::before {
+  content: ""; position: absolute; inset: -16px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(216,137,114,.75) 0%,
+    rgba(216,137,114,.3) 42%, rgba(216,137,114,0) 70%);
+  opacity: 0; pointer-events: none;
+  animation: brillo-logo 1.8s ease-in-out .5s 1 both;
+}
+@keyframes brillo-logo {
+  0%   { opacity: 0; transform: scale(.6); }
+  45%  { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 0; transform: scale(1.3); }
+}
+@media (prefers-reduced-motion: reduce) { a:has(> .logo)::before { animation: none; } }
+
+/* ---------- Impresión ---------- */
+@media print{
+  html,html[data-tema]{--text:#1d1915!important;--title:#1d1915!important;--accent:#555!important;--text2:#555!important;--bg:#fff!important;
+    --k0:#1d1915!important;--k1:#B98B00!important;--k2:#C0553A!important;--k3:#2F8A43!important;--k4:#2B6FB3!important;--k5:#8E46A8!important;
+    --h0:rgba(0,0,0,.1)!important;--h1:rgba(255,204,40,.45)!important;--h2:rgba(240,140,110,.34)!important;--h3:rgba(110,200,120,.34)!important;--h4:rgba(110,170,235,.34)!important;--h5:rgba(200,140,230,.32)!important}
+  .top,.bar,.hctl,.guia,#toast,dialog,.meta,#ink{display:none!important}
+  body{height:auto;overflow:visible;display:block;background:#fff}
+  #wrap,#sc{position:static;overflow:visible}
+  #page{max-width:none;padding:0;font-size:12.5pt!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<!-- Contador de visitas anónimo, sin cookies (GoatCounter) -->
+<script data-goatcounter="https://herramientasacerdotal.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script src="tema.js"></script>
+<link rel="stylesheet" href="tema.css">
+</head>
+<body data-mode="escribir">
+
+<header class="top">
+  <a class="logo-btn" href="https://javierscervera-rgb.github.io/Herramientas/index.html" target="_self" title="Ir a Herramientas" aria-label="Ir a Herramientas"><img class="logo" src="logo.svg" alt="Herramientas"></a>
+  <span class="app-name">Predicando</span>
+  <nav class="modos" aria-label="Modo">
+    <div class="seg" role="tablist">
+      <button type="button" role="tab" data-mode="escribir" aria-selected="true" title="Escribir"><svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span>Escribir</span></button>
+      <button type="button" role="tab" data-mode="resaltar" aria-selected="false" title="Resaltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 4l5 5-8 8H7v-5z"/><path d="M4 21h8"/></svg><span>Resaltar</span></button>
+      <button type="button" role="tab" data-mode="homilia" aria-selected="false" title="Homilía"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Homilía</span></button>
+    </div>
+  </nav>
+  <button type="button" class="ibtn" id="docsBtn" title="Mis homilías" aria-label="Mis homilías"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+</header>
+
+<!-- Barra de Escribir -->
+<div class="bar" id="barW" role="toolbar" aria-label="Formato">
+  <button type="button" class="tb" data-cmd="undo" title="Deshacer" aria-label="Deshacer"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+  <button type="button" class="tb" data-cmd="redo" title="Rehacer" aria-label="Rehacer"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+  <span class="sep"></span>
+  <button type="button" class="tb" data-cmd="h2" title="Título">Título</button>
+  <button type="button" class="tb" data-cmd="h3" title="Subtítulo">Subtítulo</button>
+  <button type="button" class="tb" data-cmd="p" title="Texto normal">Normal</button>
+  <span class="sep"></span>
+  <button type="button" class="tb" data-cmd="bold" title="Negrita" aria-label="Negrita"><span class="g">B</span></button>
+  <button type="button" class="tb" data-cmd="italic" title="Cursiva" aria-label="Cursiva"><span class="g" style="font-style:italic">I</span></button>
+  <button type="button" class="tb" data-cmd="underline" title="Subrayado" aria-label="Subrayado"><span class="g" style="text-decoration:underline">U</span></button>
+  <span class="sep"></span>
+  <button type="button" class="tb" data-cmd="ul" title="Lista" aria-label="Lista"><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/></svg></button>
+  <button type="button" class="tb" data-cmd="ol" title="Lista numerada" aria-label="Lista numerada"><svg class="i" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M4 4.5l1.5-.5v4M3.5 8h3M3.5 14.2c.3-.7 1-1 1.6-1 .8 0 1.4.5 1.4 1.2 0 1.2-3 1.8-3 3.6h3"/></svg></button>
+  <button type="button" class="tb" data-cmd="quote" title="Cita" aria-label="Cita"><svg class="i" viewBox="0 0 24 24"><path d="M7 7H4v5h3l-1 5M17 7h-3v5h3l-1 5"/></svg></button>
+  <button type="button" class="tb" data-cmd="clear" title="Quitar formato" aria-label="Quitar formato"><svg class="i" viewBox="0 0 24 24"><path d="M5 5h11M10.5 5L8 19"/><path d="M15 14l5 5M20 14l-5 5"/></svg></button>
+</div>
+
+<!-- Barra de Resaltar -->
+<div class="bar wrap" id="barR" role="toolbar" aria-label="Resaltar">
+  <div class="grp" id="tools">
+    <button type="button" class="tb" data-tool="sub" title="Subrayar" aria-label="Subrayar"><svg class="i" viewBox="0 0 24 24"><path d="M7 4v6a5 5 0 0 0 10 0V4"/><path d="M5 20h14"/></svg><span class="lb">Subrayar</span></button>
+    <button type="button" class="tb" data-tool="res" title="Resaltar" aria-label="Resaltar"><svg class="i" viewBox="0 0 24 24"><path d="M15 4l5 5-8 8H7v-5z"/><path d="M4 21h8"/></svg><span class="lb">Resaltar</span></button>
+    <button type="button" class="tb" data-tool="mar" title="Margen: arrastra el párrafo" aria-label="Margen"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18M3 19h18M11 12h10"/><path d="M4 9l3 3-3 3"/></svg><span class="lb">Margen</span></button>
+    <button type="button" class="tb" data-tool="lap" title="Lápiz" aria-label="Lápiz"><svg class="i" viewBox="0 0 24 24"><path d="M3 21c3-1 4-3 6-5l9-9a2.1 2.1 0 0 0-3-3l-9 9c-2 2-2 5-3 8z"/><path d="M14 5l3 3"/></svg><span class="lb">Lápiz</span></button>
+    <button type="button" class="tb" data-tool="rot" title="Rotulador" aria-label="Rotulador"><svg class="i" viewBox="0 0 24 24"><path d="M9 11l8-8 4 4-8 8"/><path d="M9 11l-2 6 6-2"/><path d="M3 21h6" stroke-width="3"/></svg><span class="lb">Rotulador</span></button>
+    <button type="button" class="tb" data-tool="bor" title="Borrar" aria-label="Borrar"><svg class="i" viewBox="0 0 24 24"><path d="M7 21l-4-4a2 2 0 0 1 0-2.8L13.2 4a2 2 0 0 1 2.8 0l5 5a2 2 0 0 1 0 2.8L11 21"/><path d="M22 21H7M6 11l7 7"/></svg><span class="lb">Borrar</span></button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp sws" id="sws">
+    <button type="button" class="sw k0" data-k="0" title="Tinta" aria-label="Color tinta"></button>
+    <button type="button" class="sw k1" data-k="1" title="Amarillo" aria-label="Color amarillo"></button>
+    <button type="button" class="sw k2" data-k="2" title="Salmón" aria-label="Color salmón"></button>
+    <button type="button" class="sw k3" data-k="3" title="Verde" aria-label="Color verde"></button>
+    <button type="button" class="sw k4" data-k="4" title="Azul" aria-label="Color azul"></button>
+    <button type="button" class="sw k5" data-k="5" title="Lila" aria-label="Color lila"></button>
+  </div>
+  <span class="sep"></span>
+  <div class="grp">
+    <button type="button" class="tb" id="rUndo" title="Deshacer" aria-label="Deshacer"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button type="button" class="tb" id="rRedo" title="Rehacer" aria-label="Rehacer"><svg class="i" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+  </div>
+</div>
+
+<div id="wrap">
+  <main id="sc">
+    <div id="page" lang="es">
+      <svg id="ink" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+      <textarea id="titulo" rows="1" maxlength="200" placeholder="Título de la homilía" aria-label="Título de la homilía" spellcheck="true"></textarea>
+      <div class="meta" id="meta"></div>
+      <article id="ed" class="ed" contenteditable="true" spellcheck="true" autocapitalize="sentences" data-ph="Escribe aquí tu homilía…" aria-label="Texto de la homilía"></article>
+      <div id="pv" aria-hidden="true"></div>
+    </div>
+  </main>
+  <div class="guia" id="guia" hidden></div>
+  <div class="hctl" id="hctl" hidden>
+    <div class="oido" id="oido"></div>
+    <button type="button" class="tb mic" id="micBtn" title="Escuchar y avanzar solo"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><circle class="dot" cx="19.5" cy="4.5" r="2.2" fill="currentColor" stroke="none" opacity="0"/></svg><span id="micTxt">Escuchar</span></button>
+    <button type="button" class="reloj" id="reloj" title="Tiempo predicando (toca para ponerlo a cero)">0:00</button>
+    <button type="button" class="tb" id="aMenos" title="Letra más pequeña" aria-label="Letra más pequeña"><span class="g" style="font-size:.85rem">A−</span></button>
+    <button type="button" class="tb" id="aMas" title="Letra más grande" aria-label="Letra más grande"><span class="g" style="font-size:1.15rem">A+</span></button>
+    <button type="button" class="tb" id="temaBtn" title="Modo día / noche" aria-label="Cambiar entre modo día y modo noche">
+      <svg class="i luna" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      <svg class="i sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+    </button>
+  </div>
+</div>
+
+<!-- Mis homilías -->
+<dialog id="docsDlg" aria-labelledby="docsTit">
+  <div class="dh"><h2 id="docsTit">Mis homilías</h2><button type="button" class="ibtn" data-close aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db">
+    <button type="button" class="btn pri w" id="nuevaBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva homilía</button>
+    <ul class="docs" id="docsList"></ul>
+    <div class="acts">
+      <button type="button" class="btn" id="impBtn">Importar</button>
+      <button type="button" class="btn" id="expBtn">Exportar esta</button>
+      <button type="button" class="btn" id="bakBtn">Copia de todas</button>
+      <button type="button" class="btn" id="prnBtn">Imprimir</button>
+    </div>
+    <button type="button" class="btn w" id="ayudaBtn" style="margin-top:8px">Cómo se usa</button>
+    <p class="nota">Las homilías se guardan solo en este navegador. Haz de vez en cuando una «Copia de todas» y guárdala en Archivos o en tu Drive: con «Importar» la recuperas aquí o en otro dispositivo. «Importar» también abre textos (.txt, .md) y páginas (.html).</p>
+  </div>
+</dialog>
+<input type="file" id="fileIn" accept=".json,.html,.htm,.txt,.md,.markdown,text/plain,text/html,application/json" hidden>
+
+<!-- Ayuda -->
+<dialog id="ayudaDlg" aria-labelledby="ayudaTit">
+  <div class="dh"><h2 id="ayudaTit">Cómo se usa</h2><button type="button" class="ibtn" data-close aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="db ayuda">
+    <h3>Escribir</h3>
+    <p>Escribe o pega tu texto. Arriba tienes títulos, negrita, cursiva, listas y citas. Debajo del título verás cuántas palabras llevas y cuánto durará, más o menos, al predicarlo.</p>
+    <h3>Resaltar</h3>
+    <ul>
+      <li><b>Subrayar</b>: desliza el dedo sobre las palabras. Toca un subrayado para quitarlo.</li>
+      <li><b>Resaltar</b>: desliza para resaltar palabras, o toca un párrafo para resaltarlo entero (otro toque lo quita).</li>
+      <li><b>Margen</b>: arrastra un párrafo hacia la derecha para sangrarlo, o hacia la izquierda para devolverlo.</li>
+      <li><b>Lápiz</b> y <b>Rotulador</b>: dibuja con un dedo; para desplazarte usa dos dedos.</li>
+      <li><b>Borrar</b>: pasa el dedo por encima de un dibujo, un subrayado o un resaltado. Un toque en un párrafo resaltado lo quita.</li>
+    </ul>
+    <p>Con subrayar, resaltar y margen, el gesto vertical desplaza la página. Los colores se eligen en los círculos.</p>
+    <h3>Homilía</h3>
+    <ul>
+      <li>Pellizca con dos dedos para agrandar o reducir la letra (también con A− y A+). El texto nunca se sale por los lados.</li>
+      <li>Pulsa <b>Escuchar</b>: mientras predicas, el texto sube solo y deja lo que estás diciendo a un tercio de la pantalla, donde está la marca ▸.</li>
+      <li>Si improvisas, el texto espera; cuando vuelves a lo escrito, te encuentra. Si quieres saltar a otra parte, desplázate con el dedo: seguirá desde la marca.</li>
+      <li>El botón ☾/☀ cambia entre noche y día. Mientras estás en este modo la pantalla no se apaga.</li>
+      <li>Para escuchar hace falta conexión a internet y permiso para el micrófono. En iPhone y iPad funciona en Safari (con el Dictado activado en Ajustes › General › Teclado); en Android y en el ordenador, en Chrome o Edge.</li>
+    </ul>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+'use strict';
+const $ = id => document.getElementById(id);
+const root = document.documentElement, body = document.body;
+const sc = $('sc'), page = $('page'), titulo = $('titulo'), meta = $('meta'), ink = $('ink'), pv = $('pv');
+const hctl = $('hctl'), guia = $('guia');
+let ed = $('ed');
+const NS = 'http://www.w3.org/2000/svg';
+const BLOCK_SEL = 'p,h1,h2,h3,h4,li,blockquote,div,pre';
+const PREF = 'predicando.';
+
+/* ================= Utilidades ================= */
+const lsGet = (k, d) => { try { const v = localStorage.getItem(PREF + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(PREF + k, JSON.stringify(v)); return true; } catch (e) { return false; } };
+const lsDel = k => { try { localStorage.removeItem(PREF + k); } catch (e) {} };
+const uid = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 8);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+let toastT = 0;
+function toast(msg, ms) {
+  const t = $('toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ms || 2800);
+}
+function norm(s) {
+  return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+}
+function textOf(el) {                // texto con un espacio entre nodos (textContent junta los párrafos)
+  const out = [], tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+  while ((n = tw.nextNode())) out.push(n.nodeValue);
+  return out.join(' ');
+}
+function textOfHTML(html) {
+  return textOf(new DOMParser().parseFromString('<!DOCTYPE html><body>' + html, 'text/html').body);
+}
+const countIn = t => { const m = t.match(/[\p{L}\p{N}]+/gu); return m ? m.length : 0; };
+
+/* Alto real de la pantalla (con el teclado de iOS abierto, la cabecera no se va) */
+const vv = window.visualViewport;
+function fitVV() {
+  if (vv && vv.scale > 1.01) return;
+  const h = vv ? vv.height : window.innerHeight;
+  root.style.setProperty('--app-h', Math.round(h) + 'px');
+  if (window.scrollY || window.scrollX) window.scrollTo(0, 0);
+}
+if (vv) { vv.addEventListener('resize', fitVV); vv.addEventListener('scroll', fitVV); }
+window.addEventListener('resize', fitVV);
+fitVV();
+
+/* ================= Limpieza de HTML (pegar, importar, abrir) ================= */
+const KEEP = { P:'p', DIV:'p', TR:'p', DT:'p', DD:'p', H1:'h2', H2:'h2', H3:'h3', H4:'h3', H5:'h3', H6:'h3',
+  UL:'ul', OL:'ol', LI:'li', BLOCKQUOTE:'blockquote', B:'b', STRONG:'b', I:'i', EM:'i', CITE:'i',
+  U:'u', INS:'u', BR:'br', SPAN:'span', FONT:'span', MARK:'mark', SUB:'sub', SUP:'sup' };
+const DROP = /^(SCRIPT|STYLE|HEAD|TITLE|META|LINK|NOSCRIPT|TEMPLATE|IFRAME|OBJECT|EMBED|SVG|MATH|BUTTON|INPUT|SELECT|TEXTAREA|IMG|PICTURE|VIDEO|AUDIO|CANVAS|NAV|FORM)$/;
+const HASBLOCK = 'p,div,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,table,tr,section,article,header,footer,main,aside,figure,dl,pre';
+const kOf = c => { const m = /(?:^|\s)k([0-5])(?:\s|$)/.exec(c || ''); return m ? 'k' + m[1] : null; };
+const hasCls = (c, n) => new RegExp('(^|\\s)' + n + '(\\s|$)').test(c || '');
+function cleanInto(src, out, ids) {
+  for (const n of Array.from(src.childNodes)) {
+    if (n.nodeType === 3) { out.appendChild(document.createTextNode(n.nodeValue)); continue; }
+    if (n.nodeType !== 1) continue;
+    const tag = n.tagName.toUpperCase();
+    if (DROP.test(tag)) continue;
+    let t = KEEP[tag] || null;
+    const st = n.getAttribute('style') || '', cls = n.getAttribute('class') || '';
+    if ((t === 'p' || t === 'h2' || t === 'h3') && n.querySelector(HASBLOCK)) t = null;                    // contenedor: se desenvuelve
+    if (t === 'b' && /font-weight\s*:\s*(normal|[1-4]00)/i.test(st)) t = null;  // envoltorio de Google Docs
+    if (tag === 'TD' || tag === 'TH') { cleanInto(n, out, ids); out.appendChild(document.createTextNode(' ')); continue; }
+    if (!t) { cleanInto(n, out, ids); continue; }
+    if (t === 'span' || t === 'mark') {
+      const k = kOf(cls);
+      if (k && t === 'span' && hasCls(cls, 'sb')) { const e = document.createElement('span'); e.className = 'sb ' + k; cleanInto(n, e, ids); out.appendChild(e); continue; }
+      if (k && t === 'mark') { const e = document.createElement('mark'); e.className = 'hl ' + k; cleanInto(n, e, ids); out.appendChild(e); continue; }
+      let tgt = out;
+      if (/font-weight\s*:\s*(bold|[6-9]00)/i.test(st)) { const e = document.createElement('b'); tgt.appendChild(e); tgt = e; }
+      if (/font-style\s*:\s*italic/i.test(st)) { const e = document.createElement('i'); tgt.appendChild(e); tgt = e; }
+      if (/text-decoration[^;]*underline/i.test(st)) { const e = document.createElement('u'); tgt.appendChild(e); tgt = e; }
+      cleanInto(n, tgt, ids); continue;
+    }
+    const e = document.createElement(t);
+    if (t === 'br') { out.appendChild(e); continue; }
+    if (/^(p|h2|h3|li|blockquote)$/.test(t)) {
+      const ind = parseInt(n.getAttribute('data-indent'), 10);
+      if (ind > 0 && ind <= 8) e.setAttribute('data-indent', String(ind));
+      const k = kOf(cls); if (k && hasCls(cls, 'bh')) e.className = 'bh ' + k;
+      const id = n.getAttribute('data-id');
+      if (ids && id && /^[a-z0-9]{1,24}$/i.test(id)) e.setAttribute('data-id', id);
+    }
+    cleanInto(n, e, ids);
+    out.appendChild(e);
+  }
+}
+function normalizeBlocks(c) {
+  let run = null;
+  for (const n of Array.from(c.childNodes)) {
+    if (n.nodeType === 1 && /^(P|H2|H3|UL|OL|BLOCKQUOTE)$/.test(n.tagName)) { run = null; continue; }
+    if (n.nodeType === 1 && n.tagName === 'LI') { const l = document.createElement('ul'); c.insertBefore(l, n); l.appendChild(n); run = null; continue; }
+    if (n.nodeType === 3 && !n.nodeValue.trim() && !run) { n.remove(); continue; }
+    if (n.nodeType === 1 && n.tagName === 'BR' && !run) { n.remove(); continue; }
+    if (!run) { run = document.createElement('p'); c.insertBefore(run, n); }
+    run.appendChild(n);
+  }
+  c.querySelectorAll('ul,ol').forEach(l => {
+    for (const n of Array.from(l.childNodes)) {
+      if (n.nodeType === 3 && !n.nodeValue.trim()) { n.remove(); continue; }
+      if (n.nodeType === 1 && /^(LI|UL|OL)$/.test(n.tagName)) continue;
+      const li = document.createElement('li'); l.insertBefore(li, n); li.appendChild(n);
+    }
+  });
+  c.querySelectorAll('p,h2,h3,li').forEach(b => {
+    if (!b.textContent.trim() && !b.querySelector('br,ul,ol')) { b.textContent = ''; b.appendChild(document.createElement('br')); }
+  });
+}
+function sanitizeHTML(html, ids) {
+  const dp = new DOMParser().parseFromString(String(html || ''), 'text/html');
+  const tmp = document.createElement('div');
+  cleanInto(dp.body, tmp, ids !== false);
+  normalizeBlocks(tmp);
+  return tmp.innerHTML;
+}
+function textToHTML(txt, md) {
+  const inl = s => {
+    let h = esc(s);
+    if (md) h = h.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(^|[^*\w])\*(?!\s)([^*]+?)\*(?!\w)/g, '$1<i>$2</i>');
+    return h;
+  };
+  const out = []; let list = null;
+  const close = () => { if (list) { out.push('</' + list + '>'); list = null; } };
+  for (const line of String(txt).replace(/\r\n?/g, '\n').split('\n')) {
+    if (!line.trim()) { close(); continue; }
+    let m;
+    if (md && (m = /^\s*(#{1,6})\s+(.*)$/.exec(line))) { close(); const t = m[1].length === 1 ? 'h2' : 'h3'; out.push('<' + t + '>' + inl(m[2]) + '</' + t + '>'); continue; }
+    if (md && (m = /^\s*>\s?(.*)$/.exec(line))) { close(); out.push('<blockquote>' + inl(m[1]) + '</blockquote>'); continue; }
+    if ((m = /^\s*[-*•]\s+(.*)$/.exec(line))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inl(m[1]) + '</li>'); continue; }
+    if (md && (m = /^\s*\d+[.)]\s+(.*)$/.exec(line))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + inl(m[1]) + '</li>'); continue; }
+    close(); out.push('<p>' + inl(line.trim()) + '</p>');
+  }
+  close();
+  return out.join('');
+}
+
+/* ================= Homilías guardadas ================= */
+let docs = lsGet('docs', []);
+if (!Array.isArray(docs)) docs = [];
+let cur = null, dirty = false, saveT = 0;
+const loadDoc = id => lsGet('doc.' + id, null);
+const saveIndex = () => lsSet('docs', docs);
+function metaOf(d, text) {
+  const t = text != null ? text : textOfHTML(d.html || '');
+  return { id: d.id, title: d.title || '', updated: d.updated, words: countIn(t), snip: t.replace(/\s+/g, ' ').trim().slice(0, 90) };
+}
+function markDirty() { dirty = true; clearTimeout(saveT); saveT = setTimeout(saveNow, 700); }
+function saveNow() {
+  clearTimeout(saveT);
+  if (!cur || !dirty) return;
+  dirty = false;
+  ensureIds();
+  cur.title = titulo.value.trim();
+  cur.html = ed.innerHTML;
+  cur.updated = Date.now();
+  if (!lsSet('doc.' + cur.id, cur)) { toast('No se ha podido guardar: el almacenamiento del navegador está lleno. Haz una copia y borra homilías antiguas.', 6000); return; }
+  const m = metaOf(cur, textOf(ed));
+  const i = docs.findIndex(d => d.id === cur.id);
+  if (i >= 0) docs[i] = m; else docs.unshift(m);
+  docs.sort((a, b) => b.updated - a.updated);
+  saveIndex();
+  lsSet('last', cur.id);
+}
+window.addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
+
+function newDoc(title, html, open) {
+  saveNow();
+  const d = { id: uid(), title: title || '', html: html || '<p><br></p>', strokes: [], created: Date.now(), updated: Date.now() };
+  lsSet('doc.' + d.id, d);
+  docs.unshift(metaOf(d));
+  saveIndex();
+  if (open !== false) openDoc(d.id, d);
+  return d;
+}
+function openDoc(id, obj) {
+  saveNow();
+  const d = obj || loadDoc(id);
+  if (!d) { docs = docs.filter(x => x.id !== id); saveIndex(); toast('No se ha encontrado esa homilía.'); return; }
+  cur = d;
+  if (!Array.isArray(cur.strokes)) cur.strokes = [];
+  titulo.value = d.title || '';
+  ed.innerHTML = sanitizeHTML(d.html) || '<p><br></p>';
+  ensureIds();
+  undoS = []; redoS = []; updUndo();
+  hpos = -1; clearVoz();
+  lsSet('last', d.id);
+  onContent();
+  sc.scrollTop = 0;
+  autoTitle();
+  scheduleInk();
+}
+
+/* ================= Editor (modo Escribir) ================= */
+try { document.execCommand('defaultParagraphSeparator', false, 'p'); } catch (e) {}
+let W = null;                         // palabras del texto (se rehace al cambiar el contenido)
+new MutationObserver(() => { W = null; }).observe(page, { childList: true, subtree: true, characterData: true });
+let cntT = 0;
+function onContent() {
+  W = null;
+  ed.classList.toggle('vacio', !ed.textContent.trim() && !ed.querySelector('li'));
+  clearTimeout(cntT); cntT = setTimeout(updateCount, 350);
+}
+function updateCount() {
+  const n = countIn(textOf(ed));
+  const min = n / 130;
+  meta.textContent = n ? n + (n === 1 ? ' palabra' : ' palabras') + ' · ' + (min < 1 ? 'menos de 1 min' : 'unos ' + Math.round(min) + ' min') + ' de predicación' : '';
+}
+function autoTitle() { titulo.style.height = 'auto'; titulo.style.height = titulo.scrollHeight + 'px'; }
+page.addEventListener('input', e => {
+  if (e.target === titulo) { autoTitle(); markDirty(); return; }
+  if (!ed.contains(e.target)) return;
+  if (!ed.firstChild) ed.innerHTML = '<p><br></p>';
+  else if (ed.firstChild.nodeType === 3 && ed.firstChild.nodeValue.trim()) { try { document.execCommand('formatBlock', false, '<p>'); } catch (_) {} }
+  onContent(); markDirty(); scheduleInk(); keepCaretVisible();
+});
+titulo.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    if (mode !== 'escribir') return;
+    ed.focus();
+    const r = document.createRange(); r.setStart(ed.firstChild || ed, 0); r.collapse(true);
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  }
+});
+page.addEventListener('paste', e => {
+  if (mode !== 'escribir' || !ed.contains(e.target)) return;
+  const cd = e.clipboardData; if (!cd) return;
+  const html = cd.getData('text/html'), txt = cd.getData('text/plain');
+  if (!html && !txt) return;
+  e.preventDefault();
+  let frag = html ? sanitizeHTML(html, false) : textToHTML(txt, false);
+  const tmp = document.createElement('div'); tmp.innerHTML = frag;
+  if (tmp.children.length === 1 && tmp.firstElementChild.tagName === 'P') frag = tmp.firstElementChild.innerHTML;
+  if (!frag) return;
+  document.execCommand('insertHTML', false, frag);
+  fixStructure();
+});
+page.addEventListener('drop', e => { if (mode !== 'escribir') { e.preventDefault(); return; } setTimeout(fixStructure, 0); });
+/* Chrome y Safari, al pegar sobre un título o al unir párrafos, anidan bloques o añaden estilos: se arregla */
+function fixStructure() {
+  const s = getSelection();
+  let sn = null, so = 0;
+  if (s.rangeCount && ed.contains(s.focusNode)) { sn = s.focusNode; so = s.focusOffset; }
+  let changed = false;
+  ed.querySelectorAll('h1,h2,h3,h4,p').forEach(el => {
+    if (el.isConnected && el.querySelector('p,h1,h2,h3,h4,ul,ol,blockquote,div,pre')) { unwrap(el); changed = true; }
+  });
+  ed.querySelectorAll('img,picture,video,audio,iframe,object,embed,svg,canvas,script,style,input,button,select,textarea').forEach(el => { el.remove(); changed = true; });
+  ed.querySelectorAll('[style]').forEach(el => { el.removeAttribute('style'); changed = true; });
+  ed.querySelectorAll('span:not(.sb), font').forEach(el => { unwrap(el); changed = true; });
+  let run = null;
+  for (const n of Array.from(ed.childNodes)) {
+    if (n.nodeType === 1 && /^(P|H1|H2|H3|H4|UL|OL|BLOCKQUOTE|DIV|PRE)$/.test(n.tagName)) { run = null; continue; }
+    if (n.nodeType === 3 && !n.nodeValue.trim() && !run) { n.remove(); continue; }
+    if (!run) { run = document.createElement('p'); ed.insertBefore(run, n); changed = true; }
+    run.appendChild(n);
+  }
+  if (!ed.firstChild) { ed.innerHTML = '<p><br></p>'; changed = true; }
+  if (changed && sn && sn.isConnected && ed.contains(sn)) {
+    try { const r = document.createRange(); r.setStart(sn, Math.min(so, sn.nodeType === 3 ? sn.length : sn.childNodes.length)); r.collapse(true); s.removeAllRanges(); s.addRange(r); } catch (e) {}
+  }
+  ensureIds();
+  if (changed) { onContent(); markDirty(); }
+}
+function keepCaretVisible() {
+  const s = getSelection(); if (!s.rangeCount) return;
+  const r = s.getRangeAt(0).getClientRects()[0]; if (!r) return;
+  const b = sc.getBoundingClientRect();
+  if (r.bottom > b.bottom - 30) sc.scrollTop += r.bottom - b.bottom + 60;
+  else if (r.top < b.top + 10) sc.scrollTop -= b.top - r.top + 40;
+}
+let lastRange = null;                 // última selección dentro del texto (por si un botón la quita)
+function exec(cmd, val) {
+  if (mode !== 'escribir') return;
+  const s = getSelection();
+  if (!s.rangeCount || !ed.contains(s.anchorNode)) {
+    ed.focus({ preventScroll: true });
+    if (lastRange && ed.contains(lastRange.startContainer)) { s.removeAllRanges(); s.addRange(lastRange); }
+  }
+  try { document.execCommand(cmd, false, val == null ? null : val); } catch (e) {}
+  onContent(); markDirty(); scheduleInk(); updStates();
+}
+function blockTag() { try { return (document.queryCommandValue('formatBlock') || '').toLowerCase().replace(/[<>]/g, ''); } catch (e) { return ''; } }
+function toggleBlock(tag) { exec('formatBlock', '<' + (blockTag() === tag ? 'p' : tag) + '>'); }
+const CMDS = {
+  undo: () => exec('undo'), redo: () => exec('redo'),
+  h2: () => toggleBlock('h2'), h3: () => toggleBlock('h3'), p: () => exec('formatBlock', '<p>'),
+  bold: () => exec('bold'), italic: () => exec('italic'), underline: () => exec('underline'),
+  ul: () => exec('insertUnorderedList'), ol: () => exec('insertOrderedList'),
+  quote: () => toggleBlock('blockquote'), clear: () => exec('removeFormat')
+};
+const barW = $('barW');
+barW.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
+barW.addEventListener('click', e => { const b = e.target.closest('[data-cmd]'); if (b && CMDS[b.dataset.cmd]) CMDS[b.dataset.cmd](); });
+function updStates() {
+  if (mode !== 'escribir') return;
+  const s = getSelection(); const inEd = s.rangeCount && ed.contains(s.anchorNode);
+  if (inEd) lastRange = s.getRangeAt(0).cloneRange();
+  const q = c => { try { return inEd && document.queryCommandState(c); } catch (e) { return false; } };
+  const bt = inEd ? blockTag() : '';
+  const on = { bold: q('bold'), italic: q('italic'), underline: q('underline'), ul: q('insertUnorderedList'), ol: q('insertOrderedList'),
+    h2: bt === 'h2' || bt === 'h1', h3: bt === 'h3', quote: bt === 'blockquote' };
+  barW.querySelectorAll('[data-cmd]').forEach(b => b.classList.toggle('on', !!on[b.dataset.cmd]));
+}
+document.addEventListener('selectionchange', updStates);
+
+/* ================= Modos ================= */
+let mode = 'escribir', touchedOutside = false;
+function setMode(m, initial) {
+  if (!/^(escribir|resaltar|homilia)$/.test(m)) m = 'escribir';
+  if (m === mode && !initial) return;
+  const prev = mode;
+  if (prev === 'escribir' && m !== 'escribir') fixStructure();
+  saveNow();
+  $('toast').hidden = true;
+  const anchor = initial ? null : placeAnchor();
+  if (prev === 'homilia' && !initial) leaveHomily();
+  mode = m;
+  body.dataset.mode = m;
+  document.querySelectorAll('.seg [data-mode]').forEach(b => b.setAttribute('aria-selected', b.dataset.mode === m ? 'true' : 'false'));
+  if (m === 'escribir') {
+    if (touchedOutside) freshEditor();
+    touchedOutside = false;
+    ed.contentEditable = 'true'; titulo.readOnly = false;
+  } else {
+    ed.contentEditable = 'false'; titulo.readOnly = true;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    try { getSelection().removeAllRanges(); } catch (e) {}
+    ensureIds();
+  }
+  if (m === 'resaltar') setTool(tool); else delete body.dataset.draw;
+  if (m === 'homilia') enterHomily();
+  lsSet('mode', m);
+  autoTitle();
+  if (anchor) restorePlace(anchor);
+  renderInk();
+}
+document.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); });
+/* Al cambiar de modo (y de tamaño de letra) se conserva la línea que estaba arriba */
+function placeAnchor() {
+  if (sc.scrollTop < 5) return { top0: true };
+  const w = getW(); if (!w.length) return null;
+  const top = sc.getBoundingClientRect().top + 4;
+  const i = wordAtClientY(top);
+  if (i < 0) return null;
+  return { i, off: wordClient(i).top - top };
+}
+function restorePlace(a) {
+  if (a.top0) { sc.scrollTop = 0; return; }
+  if (a.i >= getW().length) return;
+  sc.scrollTop += wordClient(a.i).top - (sc.getBoundingClientRect().top + 4) - a.off;
+}
+/* Tras retocar el texto fuera de Escribir se usa un editor nuevo: el «deshacer» del navegador no se mezcla */
+function freshEditor() {
+  const n = ed.cloneNode(true);
+  ed.replaceWith(n); ed = n; W = null;
+}
+
+/* ================= Palabras y posiciones ================= */
+const WORD_RE = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
+function getW() {
+  if (W) return W;
+  W = [];
+  const tw = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = tw.nextNode())) {
+    const v = n.nodeValue; WORD_RE.lastIndex = 0; let m;
+    while ((m = WORD_RE.exec(v))) { const t = norm(m[0]); W.push({ n, s: m.index, e: m.index + m[0].length, t, stop: STOP.has(t) }); }
+  }
+  return W;
+}
+function wordRange(i, j) {
+  const w = getW(); const r = document.createRange();
+  r.setStart(w[i].n, w[i].s); r.setEnd(w[j == null ? i : j].n, w[j == null ? i : j].e);
+  return r;
+}
+const wordClient = i => wordRange(i).getBoundingClientRect();
+let rc = null;                        // caché de posiciones durante un gesto
+function wr(i) {
+  if (rc && rc.has(i)) return rc.get(i);
+  const b = wordClient(i), p = page.getBoundingClientRect();
+  const o = { l: b.left - p.left, t: b.top - p.top, r: b.right - p.left, b: b.bottom - p.top };
+  if (rc) rc.set(i, o);
+  return o;
+}
+/* Palabra más cercana a un punto (coordenadas de la página). -1 si está lejos del texto */
+function wordAt(px, py, loose) {
+  const w = getW(); if (!w.length) return -1;
+  let lo = 0, hi = w.length - 1, ans = w.length - 1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (wr(mid).b >= py) { ans = mid; hi = mid - 1; } else lo = mid + 1; }
+  const r0 = wr(ans), lh = Math.max(8, r0.b - r0.t);
+  if (!loose && (py < r0.t - lh || py > r0.b + lh)) return -1;
+  let best = ans, bd = Infinity;
+  for (let i = ans; i < w.length && i < ans + 600; i++) {
+    const r = wr(i);
+    if (r.t > r0.b - 2) break;
+    const d = px < r.l ? r.l - px : px > r.r ? px - r.r : 0;
+    if (d < bd) { bd = d; best = i; }
+    if (d === 0) break;
+  }
+  return best;
+}
+function wordAtClientY(cy) { const p = page.getBoundingClientRect(); return wordAt(0, cy - p.top, true); }
+function pp(e) { const p = page.getBoundingClientRect(); return { x: e.clientX - p.left, y: e.clientY - p.top }; }
+function leafBlocks() { return Array.from(ed.querySelectorAll(BLOCK_SEL)).filter(b => !b.querySelector(BLOCK_SEL)); }
+function blockAt(cx, cy) {
+  const el = document.elementFromPoint(cx, cy);
+  const b = el && el.closest && el.closest(BLOCK_SEL);
+  if (b && b !== ed && ed.contains(b)) return b;
+  return blockNearClientY(cy, 24);
+}
+function blockNearClientY(cy, maxD) {
+  let best = null, bd = Infinity;
+  for (const b of leafBlocks()) {
+    const r = b.getBoundingClientRect();
+    const d = cy < r.top ? r.top - cy : cy > r.bottom ? cy - r.bottom : 0;
+    if (d < bd) { bd = d; best = b; }
+    if (d === 0) break;
+  }
+  return maxD == null || bd <= maxD ? best : null;
+}
+function ensureIds() {
+  const seen = new Set();
+  ed.querySelectorAll(BLOCK_SEL).forEach(b => {
+    let id = b.getAttribute('data-id');
+    if (!id || seen.has(id)) { id = Math.random().toString(36).slice(2, 9); b.setAttribute('data-id', id); }
+    seen.add(id);
+  });
+}
+
+/* ================= Modo Resaltar ================= */
+const TOOLS = ['sub', 'res', 'mar', 'lap', 'rot', 'bor'];
+let tool = lsGet('tool', 'sub'); if (TOOLS.indexOf(tool) < 0) tool = 'sub';
+const cols = Object.assign({ sub: 2, res: 1, lap: 0, rot: 1 }, lsGet('cols', {}));
+const HINTS = {
+  sub: 'Desliza el dedo sobre las palabras para subrayarlas. Un toque en un subrayado lo quita.',
+  res: 'Desliza para resaltar palabras, o toca un párrafo para resaltarlo entero.',
+  mar: 'Arrastra un párrafo hacia la derecha o hacia la izquierda.',
+  lap: 'Dibuja con un dedo. Para desplazarte, usa dos dedos.',
+  rot: 'Dibuja con un dedo. Para desplazarte, usa dos dedos.',
+  bor: 'Pasa el dedo por encima de lo que quieras borrar.'
+};
+function setTool(t, user) {
+  tool = t; lsSet('tool', t);
+  document.querySelectorAll('#tools [data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === t));
+  const hasCol = cols[t] != null;
+  $('sws').classList.toggle('off', !hasCol);
+  document.querySelectorAll('#sws .sw').forEach(s => s.classList.toggle('on', hasCol && +s.dataset.k === cols[t]));
+  if (t === 'lap' || t === 'rot' || t === 'bor') body.dataset.draw = ''; else delete body.dataset.draw;
+  if (user) {
+    const seen = lsGet('hints', {});
+    if ((seen[t] || 0) < 2) { toast(HINTS[t], 3600); seen[t] = (seen[t] || 0) + 1; lsSet('hints', seen); }
+  }
+}
+$('tools').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool, true); });
+$('sws').addEventListener('click', e => {
+  const s = e.target.closest('.sw'); if (!s || cols[tool] == null) return;
+  cols[tool] = +s.dataset.k; lsSet('cols', cols); setTool(tool);
+});
+
+/* Deshacer propio de Resaltar */
+let undoS = [], redoS = [];
+const snap = () => ({ h: ed.innerHTML, s: JSON.stringify(cur.strokes) });
+function pushUndo(sn) { undoS.push(sn || snap()); if (undoS.length > 80) undoS.shift(); redoS = []; touchedOutside = true; updUndo(); }
+function restoreSnap(sn) { ed.innerHTML = sn.h; cur.strokes = JSON.parse(sn.s); afterEdit(); }
+function doUndo() { if (!undoS.length) return; redoS.push(snap()); restoreSnap(undoS.pop()); updUndo(); }
+function doRedo() { if (!redoS.length) return; undoS.push(snap()); restoreSnap(redoS.pop()); updUndo(); }
+function updUndo() { $('rUndo').disabled = !undoS.length; $('rRedo').disabled = !redoS.length; }
+$('rUndo').addEventListener('click', doUndo);
+$('rRedo').addEventListener('click', doRedo);
+function afterEdit() { touchedOutside = true; W = null; onContent(); markDirty(); renderInk(); }
+
+/* Marcas de texto */
+function textNodesIn(r) {
+  const out = []; const tw = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT); let n;
+  while ((n = tw.nextNode())) {
+    if (!r.intersectsNode(n)) { if (out.length) break; continue; }
+    const par = n.parentNode;
+    if (!n.nodeValue.trim() && (par === ed || /^(UL|OL|BLOCKQUOTE)$/.test(par.tagName))) continue;
+    out.push(n);
+  }
+  return out;
+}
+function wrapRange(r, make) {
+  const sc0 = r.startContainer, so = r.startOffset, ec = r.endContainer, eo = r.endOffset;
+  for (let n of textNodesIn(r)) {
+    const s = n === sc0 ? so : 0, e = n === ec ? eo : n.length;
+    if (s >= e) continue;
+    if (e < n.length) n.splitText(e);
+    if (s > 0) n = n.splitText(s);
+    const el = make(); n.parentNode.insertBefore(el, n); el.appendChild(n);
+  }
+}
+function unwrap(el) { const p = el.parentNode; while (el.firstChild) p.insertBefore(el.firstChild, el); el.remove(); }
+function tidyMarks() {
+  ed.querySelectorAll('span.sb, mark.hl').forEach(el => {
+    if (!el.textContent) { el.remove(); return; }
+    const p = el.previousSibling;
+    if (p && p.nodeType === 1 && p.tagName === el.tagName && p.className === el.className) { while (el.firstChild) p.appendChild(el.firstChild); el.remove(); }
+  });
+  ed.normalize();
+}
+function applyMark(kind, a, b) {
+  if (a > b) { const t = a; a = b; b = t; }
+  const r = wordRange(a, b), k = 'k' + cols[tool];
+  pushUndo();
+  wrapRange(r, () => { const el = document.createElement(kind === 'sb' ? 'span' : 'mark'); el.className = kind + ' ' + k; return el; });
+  tidyMarks(); afterEdit();
+}
+function eraseMarks(a, b) {
+  if (a > b) { const t = a; a = b; b = t; }
+  const r = wordRange(a, b);
+  const marks = Array.from(ed.querySelectorAll('span.sb, mark.hl')).filter(m => r.intersectsNode(m));
+  const blocks = Array.from(ed.querySelectorAll('.bh')).filter(m => r.intersectsNode(m));
+  if (!marks.length && !blocks.length) return;
+  pushUndo();
+  marks.forEach(unwrap); blocks.forEach(x => x.classList.remove('bh', 'k0', 'k1', 'k2', 'k3', 'k4', 'k5'));
+  tidyMarks(); afterEdit();
+}
+function setBlockColor(b, k) {
+  b.classList.remove('bh', 'k0', 'k1', 'k2', 'k3', 'k4', 'k5');
+  if (k != null) b.classList.add('bh', 'k' + k);
+  if (!b.className) b.removeAttribute('class');
+}
+function tapMark(kind, cx, cy) {
+  const el = document.elementFromPoint(cx, cy);
+  const sel = kind === 'sb' ? 'span.sb' : kind === 'hl' ? 'mark.hl' : 'span.sb, mark.hl';
+  const m = el && el.closest && el.closest(sel);
+  if (m && ed.contains(m)) { pushUndo(); unwrap(m); tidyMarks(); afterEdit(); return true; }
+  return false;
+}
+function tapBlock(cx, cy, erase) {
+  const b = blockAt(cx, cy); if (!b) return;
+  const k = cols.res;
+  const has = b.classList.contains('bh');
+  if (erase && !has) return;
+  pushUndo();
+  if (erase || (has && b.classList.contains('k' + k))) setBlockColor(b, null); else setBlockColor(b, k);
+  afterEdit();
+}
+
+/* Vista previa mientras se desliza */
+function previewWords(a, b, cls) {
+  if (a > b) { const t = a; a = b; b = t; }
+  const r = wordRange(a, b), p = page.getBoundingClientRect();
+  const frag = document.createDocumentFragment();
+  const sc0 = r.startContainer, so = r.startOffset, ec = r.endContainer, eo = r.endOffset;
+  for (const n of textNodesIn(r)) {
+    const s = n === sc0 ? so : 0, e = n === ec ? eo : n.length;
+    if (s >= e) continue;
+    const sr = document.createRange(); sr.setStart(n, s); sr.setEnd(n, e);
+    for (const q of sr.getClientRects()) {
+      if (q.width < 1) continue;
+      const d = document.createElement('div');
+      d.className = 'pvr ' + cls;
+      d.style.cssText = 'left:' + (q.left - p.left) + 'px;top:' + (q.top - p.top) + 'px;width:' + q.width + 'px;height:' + q.height + 'px';
+      frag.appendChild(d);
+    }
+  }
+  pv.textContent = ''; pv.appendChild(frag);
+}
+const clearPreview = () => { pv.textContent = ''; };
+
+/* Dibujos: cada trazo se ancla a su párrafo; la forma se guarda en «em», así acompaña al texto si cambia el tamaño */
+let rendered = [];
+function baseFs() { return parseFloat(getComputedStyle(page).fontSize) || 19; }
+function pathD(p) {
+  const f = q => q[0].toFixed(1) + ' ' + q[1].toFixed(1);
+  if (p.length < 3) return 'M' + f(p[0]) + ' L' + f(p[p.length - 1]);
+  let d = 'M' + f(p[0]);
+  for (let i = 1; i < p.length - 1; i++) d += ' Q' + f(p[i]) + ' ' + ((p[i][0] + p[i + 1][0]) / 2).toFixed(1) + ' ' + ((p[i][1] + p[i + 1][1]) / 2).toFixed(1);
+  return d + ' L' + f(p[p.length - 1]);
+}
+let inkRaf = 0;
+function scheduleInk() { if (!inkRaf) inkRaf = requestAnimationFrame(() => { inkRaf = 0; renderInk(); }); }
+function renderInk() {
+  ink.querySelectorAll('path.st:not(.live)').forEach(p => p.remove());
+  rendered = [];
+  if (!cur || !cur.strokes.length) return;
+  const pr = page.getBoundingClientRect(), fs = baseFs();
+  const map = new Map(); ed.querySelectorAll('[data-id]').forEach(el => map.set(el.getAttribute('data-id'), el));
+  const frag = document.createDocumentFragment();
+  for (const s of cur.strokes) {
+    const b = map.get(s.b); if (!b) continue;
+    const r = b.getBoundingClientRect(); if (!r.width && !r.height) continue;
+    const cx = r.left - pr.left + s.ax * r.width, cy = r.top - pr.top + s.ay * r.height;
+    const pts = s.p.map(q => [cx + q[0] * fs, cy + q[1] * fs]);
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('class', 'st ' + (s.t === 'm' ? 'mk' : 'pn') + ' k' + s.k);
+    path.setAttribute('stroke-width', (s.w * fs).toFixed(2));
+    path.setAttribute('d', pathD(pts));
+    frag.appendChild(path);
+    rendered.push({ s, pts, w: s.w * fs });
+  }
+  ink.appendChild(frag);
+}
+function startStroke(G, p) {
+  G.marker = G.tool === 'rot';
+  G.pts = [[p.x, p.y]];
+  const fs = baseFs();
+  G.w = G.marker ? 0.9 : 0.12;
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('class', 'st live ' + (G.marker ? 'mk' : 'pn') + ' k' + cols[G.tool]);
+  path.setAttribute('stroke-width', (G.w * fs).toFixed(2));
+  path.setAttribute('d', pathD([G.pts[0], G.pts[0]]));
+  ink.appendChild(path); G.path = path;
+}
+function addPoints(G, e) {
+  const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+  for (const c of evs) {
+    const q = pp(c), l = G.pts[G.pts.length - 1];
+    if (Math.hypot(q.x - l[0], q.y - l[1]) >= 1.5) G.pts.push([q.x, q.y]);
+  }
+  G.path.setAttribute('d', pathD(G.pts));
+}
+function finishStroke(G) {
+  if (G.path) G.path.remove();
+  const pts = G.pts; if (!pts || !pts.length) return;
+  if (pts.length === 1) pts.push([pts[0][0] + 0.3, pts[0][1] + 0.3]);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const q of pts) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  const pr = page.getBoundingClientRect();
+  const b = blockNearClientY(cy + pr.top);
+  if (!b) { renderInk(); return; }
+  ensureIds();
+  const r = b.getBoundingClientRect(), fs = baseFs();
+  const st = {
+    b: b.getAttribute('data-id'),
+    ax: +((cx - (r.left - pr.left)) / Math.max(1, r.width)).toFixed(4),
+    ay: +((cy - (r.top - pr.top)) / Math.max(1, r.height)).toFixed(4),
+    p: pts.map(q => [+((q[0] - cx) / fs).toFixed(3), +((q[1] - cy) / fs).toFixed(3)]),
+    w: G.w, k: cols[G.tool], t: G.marker ? 'm' : 'p'
+  };
+  pushUndo();
+  cur.strokes.push(st);
+  afterEdit();
+}
+function segDist(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy;
+  let t = l ? ((p.x - a[0]) * dx + (p.y - a[1]) * dy) / l : 0; t = clamp(t, 0, 1);
+  return Math.hypot(p.x - (a[0] + t * dx), p.y - (a[1] + t * dy));
+}
+function eraseStrokesAt(p, G) {
+  let hit = false;
+  for (const it of rendered) {
+    const R = 12 + it.w / 2;
+    for (let i = 0; i < it.pts.length; i++) {
+      const a = it.pts[i], b = it.pts[Math.min(i + 1, it.pts.length - 1)];
+      if (segDist(p, a, b) <= R) { hit = true; it.dead = true; break; }
+    }
+  }
+  if (!hit) return;
+  if (!G.hit) { pushUndo(); G.hit = true; }
+  const dead = new Set(rendered.filter(i => i.dead).map(i => i.s));
+  cur.strokes = cur.strokes.filter(s => !dead.has(s));
+  afterEdit();
+}
+
+/* Gestos en la página */
+let g = null;
+const touches = new Set();
+function cancelGesture() {
+  if (!g) return;
+  if (g.path) g.path.remove();
+  if (g.block) { g.block.classList.remove('drag'); if (g.changed) { g.block.setAttribute('data-indent', g.ind0); if (!g.ind0) g.block.removeAttribute('data-indent'); undoS.pop(); updUndo(); scheduleInk(); } }
+  g = null; rc = null; clearPreview();
+}
+page.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch') touches.add(e.pointerId);
+  if (mode !== 'resaltar') return;
+  if (e.pointerType === 'touch' && touches.size > 1) { cancelGesture(); return; }
+  if (e.button > 0) return;
+  if (g) cancelGesture();
+  const isText = tool === 'sub' || tool === 'res' || tool === 'mar';
+  if (isText && !ed.contains(e.target) && e.target !== ed && !(e.target === page || e.target === pv || e.target === ink)) return;
+  rc = new Map();
+  const p = pp(e);
+  g = { id: e.pointerId, x0: e.clientX, y0: e.clientY, cx: e.clientX, cy: e.clientY, moved: false, tool };
+  if (tool === 'lap' || tool === 'rot') startStroke(g, p);
+  else if (tool === 'bor') { g.w0 = wordAt(p.x, p.y); eraseStrokesAt(p, g); }
+  else if (tool === 'mar') {
+    const b = blockAt(e.clientX, e.clientY);
+    if (b) { g.block = b; g.ind0 = +(b.getAttribute('data-indent') || 0); g.cur = g.ind0; g.unit = Math.max(12, ed.clientWidth * 0.06); g.snap = snap(); b.classList.add('drag'); }
+  } else g.w0 = wordAt(p.x, p.y);
+  try { page.setPointerCapture(e.pointerId); } catch (_) {}
+  if (e.pointerType === 'mouse') e.preventDefault();
+});
+page.addEventListener('pointermove', e => {
+  if (!g || e.pointerId !== g.id) return;
+  g.cx = e.clientX; g.cy = e.clientY;
+  if (!g.moved && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > 6) g.moved = true;
+  const p = pp(e);
+  if (g.tool === 'lap' || g.tool === 'rot') { addPoints(g, e); return; }
+  if (g.tool === 'bor') {
+    const evs = (e.getCoalescedEvents && e.getCoalescedEvents().length) ? e.getCoalescedEvents() : [e];
+    for (const c of evs) eraseStrokesAt(pp(c), g);
+    if (!g.hit && g.moved && g.w0 >= 0) { const w1 = wordAt(p.x, p.y); if (w1 >= 0) { g.w1 = w1; previewWords(g.w0, w1, 'er'); } }
+    else if (g.hit) clearPreview();
+    return;
+  }
+  if (g.tool === 'mar') {
+    if (!g.block || !g.moved) return;
+    const ni = clamp(Math.round(g.ind0 + (e.clientX - g.x0) / g.unit), 0, 8);
+    if (ni !== g.cur) {
+      if (!g.changed) { pushUndo(g.snap); g.changed = true; }
+      g.cur = ni;
+      if (ni) g.block.setAttribute('data-indent', ni); else g.block.removeAttribute('data-indent');
+      rc = new Map(); scheduleInk();
+    }
+    return;
+  }
+  if (g.moved && g.w0 >= 0) {
+    const w1 = wordAt(p.x, p.y);
+    if (w1 >= 0) { g.w1 = w1; previewWords(g.w0, w1, g.tool === 'sub' ? 'sb k' + cols.sub : 'hl k' + cols.res); }
+  }
+});
+function endGesture(e) {
+  touches.delete(e.pointerId);
+  if (!g || e.pointerId !== g.id) return;
+  if (e.type === 'pointercancel') { cancelGesture(); return; }
+  const G = g; g = null; clearPreview();
+  switch (G.tool) {
+    case 'lap': case 'rot': finishStroke(G); break;
+    case 'bor':
+      if (G.hit) break;
+      if (G.moved && G.w0 >= 0 && G.w1 >= 0) eraseMarks(G.w0, G.w1);
+      else if (!G.moved && !tapMark('any', G.cx, G.cy)) tapBlock(G.cx, G.cy, true);
+      break;
+    case 'mar':
+      if (G.block) { G.block.classList.remove('drag'); if (G.changed) afterEdit(); }
+      break;
+    case 'sub':
+      if (G.moved && G.w0 >= 0) applyMark('sb', G.w0, G.w1 != null ? G.w1 : G.w0);
+      else if (!G.moved) tapMark('sb', G.cx, G.cy);
+      break;
+    case 'res':
+      if (G.moved && G.w0 >= 0) applyMark('hl', G.w0, G.w1 != null ? G.w1 : G.w0);
+      else if (!G.moved && !tapMark('hl', G.cx, G.cy)) tapBlock(G.cx, G.cy, false);
+      break;
+  }
+  rc = null;
+}
+page.addEventListener('pointerup', endGesture);
+page.addEventListener('pointercancel', endGesture);
+document.addEventListener('pointerup', e => touches.delete(e.pointerId), true);
+document.addEventListener('pointercancel', e => touches.delete(e.pointerId), true);
+page.addEventListener('contextmenu', e => { if (mode !== 'escribir') e.preventDefault(); });
+
+/* Dos dedos desplazan cuando se dibuja o se borra */
+let tf = null, inertia = 0;
+const avgY = ts => { let s = 0; for (const t of ts) s += t.clientY; return s / ts.length; };
+page.addEventListener('touchstart', e => {
+  if (mode !== 'resaltar' || !('draw' in body.dataset)) return;
+  if (e.touches.length >= 2) { cancelGesture(); cancelAnimationFrame(inertia); tf = { y: avgY(e.touches), t: performance.now(), v: 0 }; }
+}, { passive: true });
+page.addEventListener('touchmove', e => {
+  if (!tf || e.touches.length < 2) return;
+  e.preventDefault();
+  const y = avgY(e.touches), now = performance.now(), dy = y - tf.y, dt = Math.max(1, now - tf.t);
+  sc.scrollTop -= dy; tf.v = 0.75 * (dy / dt) + 0.25 * tf.v; tf.y = y; tf.t = now;
+}, { passive: false });
+page.addEventListener('touchend', e => {
+  if (!tf || e.touches.length >= 2) return;
+  let v = tf.v; tf = null;
+  const step = () => { if (Math.abs(v) < 0.02) return; sc.scrollTop -= v * 16; v *= 0.94; inertia = requestAnimationFrame(step); };
+  inertia = requestAnimationFrame(step);
+});
+
+/* ================= Modo Homilía ================= */
+const STOP = new Set(('a al algo algun alguna algunas alguno algunos ante antes asi aun aunque bien cada como con contra cual cuales cuando de del desde donde dos e el ella ellas ello ellos en entre era eran es esa esas ese eso esos esta estaba estado estan estar estas este esto estos fue fueron ha habia han hasta hay la las le les lo los mas me mi mis mucho muy nada ni no nos nosotros o os otra otro para pero poco por porque que quien se sea ser si sin sino sobre su sus tambien tan tanto te ti todo todos tu tus un una unas uno unos usted ustedes y ya yo').split(' '));
+const MINF = 14, MAXF = 96;
+let fsH = lsGet('fsH', 0) || Math.round(clamp(window.innerWidth / 14, 22, 34));
+function setFs(px, anchorClientY) {
+  px = clamp(Math.round(px * 2) / 2, MINF, MAXF);
+  if (px === fsH && root.style.getPropertyValue('--fs-h')) return;
+  let a = -1, top = 0;
+  if (mode === 'homilia' && anchorClientY != null && getW().length) { a = wordAtClientY(anchorClientY); if (a >= 0) top = wordClient(a).top; }
+  fsH = px; root.style.setProperty('--fs-h', px + 'px');
+  autoTitle();
+  if (a >= 0) sc.scrollTop += wordClient(a).top - top;
+  scheduleInk(); placeGuide();
+}
+root.style.setProperty('--fs-h', fsH + 'px');
+function guideY() { const r = sc.getBoundingClientRect(); return r.top + r.height / 3; }
+function placeGuide() {
+  const wr0 = $('wrap').getBoundingClientRect(), pr = page.getBoundingClientRect();
+  const padL = parseFloat(getComputedStyle(page).paddingLeft) || 18;
+  guia.style.left = Math.max(2, pr.left - wr0.left + padL - 17) + 'px';
+}
+function enterHomily() {
+  hctl.hidden = false; showCtl();
+  root.style.setProperty('--fs-h', fsH + 'px');
+  requestWake();
+  placeGuide();
+}
+function leaveHomily() {
+  stopListening();
+  hctl.hidden = true; guia.hidden = true;
+  releaseWake(); clearVoz();
+}
+$('aMenos').addEventListener('click', () => { setFs(fsH - 2, guideY()); lsSet('fsH', fsH); });
+$('aMas').addEventListener('click', () => { setFs(fsH + 2, guideY()); lsSet('fsH', fsH); });
+$('temaBtn').addEventListener('click', () => {
+  if (window.HSTema) window.HSTema.cambiar();
+  else root.setAttribute('data-tema', root.getAttribute('data-tema') === 'claro' ? 'oscuro' : 'claro');
+});
+document.addEventListener('gesturestart', e => { if (mode === 'homilia') e.preventDefault(); });
+document.addEventListener('gesturechange', e => { if (mode === 'homilia') e.preventDefault(); });
+
+/* Pellizcar para cambiar la letra (sin zoom de página, así nunca hay desplazamiento lateral) */
+let pz = null, lastPinch = 0;
+const tdist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+let touchOn = false, lastTouchEnd = 0, lastWheel = 0, lastUserScroll = 0, reT = 0;
+sc.addEventListener('touchstart', e => {
+  if (mode !== 'homilia') return;
+  touchOn = true; stopAnim();
+  if (e.touches.length === 2) {
+    const a = e.touches[0], b = e.touches[1];
+    pz = { d0: Math.max(10, tdist(a, b)), f0: fsH, my: (a.clientY + b.clientY) / 2 };
+    e.preventDefault();
+  }
+}, { passive: false });
+sc.addEventListener('touchmove', e => {
+  if (!pz || e.touches.length < 2) return;
+  e.preventDefault();
+  const nf = pz.f0 * tdist(e.touches[0], e.touches[1]) / pz.d0;
+  if (Math.abs(nf - fsH) >= 0.5 && !pz.raf) pz.raf = requestAnimationFrame(() => { if (pz) { pz.raf = 0; setFs(nf, pz.my); } });
+}, { passive: false });
+function touchFin(e) {
+  if (mode !== 'homilia') return;
+  if (pz && e.touches.length < 2) {
+    pz = null; lastPinch = Date.now(); lsSet('fsH', fsH);
+    clearTimeout(reT);
+    if (listening && hpos >= 0) setTimeout(() => scrollToWord(hpos, true), 250);
+  }
+  if (!e.touches.length) { touchOn = false; lastTouchEnd = Date.now(); }
+}
+sc.addEventListener('touchend', touchFin);
+sc.addEventListener('touchcancel', touchFin);
+sc.addEventListener('wheel', e => {
+  if (mode !== 'homilia') return;
+  if (e.ctrlKey) { e.preventDefault(); setFs(fsH * (1 - e.deltaY * 0.01), e.clientY); lsSet('fsH', fsH); return; }
+  stopAnim(); lastWheel = Date.now();
+}, { passive: false });
+document.addEventListener('keydown', e => {
+  if (mode === 'homilia' && /^(ArrowUp|ArrowDown|PageUp|PageDown|Space| |Home|End)$/.test(e.key)) { stopAnim(); lastWheel = Date.now(); }
+});
+
+/* Desplazamiento suave hasta dejar la palabra dicha a un tercio de la pantalla */
+let anim = 0, progUntil = 0;
+function stopAnim() { if (anim) { cancelAnimationFrame(anim); anim = 0; } }
+function animateScroll(to) {
+  to = clamp(to, 0, sc.scrollHeight - sc.clientHeight);
+  const from = sc.scrollTop, dist = to - from;
+  if (Math.abs(dist) < 1) return;
+  stopAnim();
+  const t0 = performance.now(), dur = Math.min(900, 380 + Math.abs(dist) * 0.5);
+  const step = now => {
+    const k = Math.min(1, (now - t0) / dur), ease = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+    progUntil = Date.now() + 160;
+    sc.scrollTop = from + dist * ease;
+    anim = k < 1 ? requestAnimationFrame(step) : 0;
+  };
+  anim = requestAnimationFrame(step);
+}
+function userScrolling() { return touchOn || Date.now() - lastUserScroll < 1300; }
+function scrollToWord(i, force) {
+  if (!force && userScrolling()) return;
+  const w = getW(); if (i < 0 || i >= w.length) return;
+  const r = wordClient(i);
+  const delta = (r.top + r.bottom) / 2 - guideY();
+  if (!force && Math.abs(delta) < (r.bottom - r.top) * 0.5) return;
+  animateScroll(sc.scrollTop + delta);
+}
+sc.addEventListener('scroll', () => {
+  if (mode !== 'homilia' || pz || Date.now() - lastPinch < 400) return;
+  if (Date.now() < progUntil && !touchOn) return;
+  if (touchOn || Date.now() - lastTouchEnd < 1500 || Date.now() - lastWheel < 500) { lastUserScroll = Date.now(); armReanchor(); }
+}, { passive: true });
+function armReanchor() {
+  clearTimeout(reT);
+  reT = setTimeout(() => { if (userScrolling()) armReanchor(); else reanchor(); }, 700);
+}
+function reanchor() {
+  if (!listening) return;
+  const i = wordAtClientY(guideY());
+  if (i >= 0) { hpos = i; ignore = heard.length; markVoz(i); }
+}
+
+/* Mostrar y ocultar los controles */
+let hideT = 0;
+function showCtl() {
+  hctl.classList.remove('oculto'); clearTimeout(hideT);
+  if (listening) hideT = setTimeout(() => hctl.classList.add('oculto'), 4500);
+}
+sc.addEventListener('click', () => {
+  if (mode !== 'homilia') return;
+  if (hctl.classList.contains('oculto')) showCtl(); else if (listening) { clearTimeout(hideT); hctl.classList.add('oculto'); }
+});
+hctl.addEventListener('pointerdown', showCtl);
+
+/* Pantalla siempre encendida en este modo */
+let wl = null;
+async function requestWake() {
+  try { if ('wakeLock' in navigator && !wl && !document.hidden) { wl = await navigator.wakeLock.request('screen'); wl.addEventListener('release', () => { wl = null; }); } } catch (e) { wl = null; }
+}
+function releaseWake() { try { if (wl) wl.release(); } catch (e) {} wl = null; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && mode === 'homilia') requestWake(); });
+
+/* Reloj */
+const clk = { acc: 0, t0: 0, iv: 0 };
+function drawClock() {
+  const s = Math.floor((clk.acc + (clk.t0 ? Date.now() - clk.t0 : 0)) / 1000);
+  $('reloj').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function startClock() { if (!clk.t0) clk.t0 = Date.now(); clearInterval(clk.iv); clk.iv = setInterval(drawClock, 500); drawClock(); }
+function stopClock() { if (clk.t0) { clk.acc += Date.now() - clk.t0; clk.t0 = 0; } clearInterval(clk.iv); drawClock(); }
+$('reloj').addEventListener('click', () => {
+  if (listening) { toast('El tiempo se puede poner a cero cuando no estás escuchando.'); return; }
+  clk.acc = 0; clk.t0 = 0; drawClock(); toast('Tiempo a cero.');
+});
+
+/* ---------- Escuchar: reconocimiento de voz y alineación con el texto ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const HL = !!(window.CSS && CSS.highlights && window.Highlight);
+let rec = null, listening = false, heard = [], ignore = 0, hpos = -1, procT = 0, lastGlobal = 0, fails = 0, startedAt = 0;
+function markVoz(pos) {
+  if (!HL) return;
+  const w = getW(); if (pos < 0 || pos >= w.length) return;
+  const h = new Highlight();
+  for (let i = Math.max(0, pos - 3); i <= pos; i++) h.add(wordRange(i));
+  CSS.highlights.set('voz', h);
+}
+function clearVoz() { if (HL) CSS.highlights.delete('voz'); }
+function micUI() {
+  $('micBtn').classList.toggle('on', listening);
+  $('micTxt').textContent = listening ? 'Parar' : 'Escuchar';
+  $('micBtn').querySelector('.dot').setAttribute('opacity', listening ? '1' : '0');
+  guia.hidden = !listening;
+  if (!listening) { $('oido').textContent = ''; showCtl(); }
+}
+$('micBtn').addEventListener('click', () => { if (listening) stopListening(); else startListening(); });
+function startListening() {
+  if (!SR) { toast('Este navegador no reconoce la voz. En iPhone y iPad usa Safari; en Android o en el ordenador, Chrome o Edge.', 6000); return; }
+  if (!getW().length) { toast('No hay texto que seguir.'); return; }
+  listening = true; fails = 0; heard = []; ignore = 0;
+  if (hpos < 0 || !isVisible(hpos)) hpos = Math.max(0, wordAtClientY(sc.getBoundingClientRect().top + 8));
+  markVoz(hpos); micUI(); placeGuide(); startClock(); requestWake(); showCtl();
+  startRec();
+}
+function isVisible(i) { const r = wordClient(i), b = sc.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom; }
+function stopListening() {
+  if (!listening) return;
+  listening = false;
+  try { if (rec) rec.abort(); } catch (e) {}
+  rec = null; stopClock(); micUI();
+}
+function startRec() {
+  let r;
+  try {
+    r = new SR();
+    r.lang = 'es-ES'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 1;
+  } catch (e) { listening = false; micUI(); toast('No se ha podido iniciar el reconocimiento de voz.'); return; }
+  r.onresult = ev => {
+    if (r !== rec) return;
+    let txt = '';
+    for (let i = 0; i < ev.results.length; i++) txt += ' ' + ev.results[i][0].transcript;
+    fails = 0;
+    heardText(txt);
+  };
+  r.onerror = ev => {
+    const er = ev.error;
+    if (er === 'not-allowed' || er === 'service-not-allowed') {
+      stopListening();
+      toast('No hay permiso para usar el micrófono o el dictado. Revisa los permisos del navegador (en iPhone y iPad: Ajustes › General › Teclado › Dictado).', 8000);
+    } else if (er === 'audio-capture') { stopListening(); toast('No se encuentra el micrófono.'); }
+    else if (er === 'network') { fails++; if (fails > 3) { stopListening(); toast('El reconocimiento de voz necesita conexión a internet.', 5000); } }
+    else if (er === 'language-not-supported') { stopListening(); toast('Este navegador no reconoce el español.'); }
+  };
+  r.onend = () => {
+    if (r !== rec) return;
+    rec = null;
+    if (!listening) return;
+    if (Date.now() - startedAt < 1200) fails++;
+    if (fails > 6) { stopListening(); toast('El reconocimiento de voz se ha detenido. Pulsa Escuchar para seguir.', 5000); return; }
+    setTimeout(() => { if (listening && !rec) startRec(); }, 200);
+  };
+  rec = r; heard = []; ignore = 0; startedAt = Date.now();
+  try { r.start(); } catch (e) { rec = null; setTimeout(() => { if (listening && !rec) startRec(); }, 600); }
+}
+function tokens(txt) {
+  const out = [], re = /[\p{L}\p{N}]+/gu; let m;
+  while ((m = re.exec(txt))) { const t = norm(m[0]); if (t) out.push(t); }
+  return out;
+}
+function heardText(txt) {
+  heard = tokens(txt);
+  if (ignore > heard.length) ignore = 0;
+  const raw = txt.trim().split(/\s+/);
+  $('oido').textContent = raw.slice(-7).join(' ');
+  if (!procT) procT = setTimeout(() => { procT = 0; follow(); }, 110);
+}
+function lev(a, b) {
+  const m = a.length, n = b.length; let p = new Array(n + 1);
+  for (let j = 0; j <= n; j++) p[j] = j;
+  for (let i = 1; i <= m; i++) {
+    const c = [i];
+    for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    p = c;
+  }
+  return p[n];
+}
+const simC = new Map();
+function sim(a, b) {
+  if (a === b) return 1;
+  if (a.length < 4 || b.length < 4 || Math.abs(a.length - b.length) > 2) return 0;
+  const k = a + '|' + b; let v = simC.get(k);
+  if (v === undefined) {
+    v = 0;
+    const p = Math.min(5, a.length - 1, b.length - 1);
+    if (p >= 4 && a.slice(0, p) === b.slice(0, p)) v = 0.8;
+    else { const r = 1 - lev(a, b) / Math.max(a.length, b.length); if (r >= 0.75) v = r; }
+    if (simC.size > 30000) simC.clear();
+    simC.set(k, v);
+  }
+  return v;
+}
+/* Alineación local (Smith-Waterman) entre lo último oído y una ventana del texto */
+function align(q, from, to, pen) {
+  const w = getW(), M = to - from, K = q.length;
+  if (M <= 0) return null;
+  let prev = new Float32Array(M + 1), cu = new Float32Array(M + 1), best = null;
+  for (let i = 1; i <= K; i++) {
+    const qi = q[i - 1], wq = STOP.has(qi) ? 0.6 : 2;
+    cu[0] = 0;
+    for (let j = 1; j <= M; j++) {
+      const s = sim(qi, w[from + j - 1].t);
+      let v = prev[j - 1] + (s > 0 ? wq * s : -0.7);
+      const up = prev[j] - 0.6, left = cu[j - 1] - 0.35;
+      if (up > v) v = up; if (left > v) v = left; if (v < 0) v = 0;
+      cu[j] = v;
+      if (s > 0 && i >= K - 2) {
+        const pos = from + j - 1, sc2 = v - (K - i) * 0.5 - pen(pos);
+        if (!best || sc2 > best.sc) best = { sc: sc2, raw: v, pos, i };
+      }
+    }
+    const t = prev; prev = cu; cu = t;
+  }
+  return best;
+}
+function follow() {
+  if (mode !== 'homilia' || !listening) return;
+  const q = heard.slice(Math.max(ignore, heard.length - 12));
+  if (q.length < 3) return;
+  const w = getW(), N = w.length; if (!N) return;
+  const h = Math.max(0, hpos);
+  let best = align(q, Math.max(0, h - 60), Math.min(N, h + 400), p => p >= h ? (p - h) * 0.004 : (h - p) * 0.03);
+  if (!best || best.raw < 5.5) {
+    const now = Date.now(); if (now - lastGlobal < 900) return;
+    lastGlobal = now;
+    best = align(q, 0, N, p => Math.abs(p - h) * 0.0005);
+    if (!best || best.raw < 9) return;
+  }
+  const pos = Math.min(N - 1, best.pos + Math.round((q.length - best.i) * 0.6));
+  if (pos < h && (h - pos <= 8 || best.raw < 8)) return;
+  if (pos > h + 150 && best.raw < 8) return;
+  hpos = pos; markVoz(pos); scrollToWord(pos);
+}
+
+/* ================= Mis homilías ================= */
+const docsDlg = $('docsDlg'), ayudaDlg = $('ayudaDlg');
+document.querySelectorAll('dialog').forEach(d => {
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+});
+const fmtDate = t => { try { return new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
+const ICO_DUP = '<svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>';
+const ICO_DEL = '<svg class="i" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+function renderDocs() {
+  saveNow();
+  const ul = $('docsList'); ul.textContent = '';
+  for (const d of docs) {
+    const li = document.createElement('li'); li.className = 'doc' + (cur && d.id === cur.id ? ' cur' : '');
+    li.innerHTML = '<button type="button" class="open"><span class="dt"></span><span class="dm"></span></button>' +
+      '<button type="button" class="mini dup" title="Duplicar" aria-label="Duplicar">' + ICO_DUP + '</button>' +
+      '<button type="button" class="mini del" title="Borrar" aria-label="Borrar">' + ICO_DEL + '</button>';
+    li.querySelector('.dt').textContent = d.title || d.snip || 'Sin título';
+    li.querySelector('.dm').textContent = fmtDate(d.updated) + ' · ' + (d.words || 0) + ' palabras';
+    li.querySelector('.open').addEventListener('click', () => { if (!cur || d.id !== cur.id) openDoc(d.id); docsDlg.close(); });
+    li.querySelector('.dup').addEventListener('click', () => {
+      const s = loadDoc(d.id); if (!s) return;
+      const n = newDoc((s.title || 'Sin título') + ' (copia)', s.html, false);
+      n.strokes = JSON.parse(JSON.stringify(s.strokes || [])); lsSet('doc.' + n.id, n);
+      renderDocs(); toast('Homilía duplicada.');
+    });
+    const del = li.querySelector('.del');
+    del.addEventListener('click', () => {
+      if (!del.classList.contains('seguro')) {
+        del.classList.add('seguro'); del.textContent = '¿Borrar?';
+        setTimeout(() => { if (del.isConnected) { del.classList.remove('seguro'); del.innerHTML = ICO_DEL; } }, 3500);
+        return;
+      }
+      lsDel('doc.' + d.id);
+      docs = docs.filter(x => x.id !== d.id); saveIndex();
+      if (cur && cur.id === d.id) { cur = null; dirty = false; if (docs.length) openDoc(docs[0].id); else newDoc(); }
+      renderDocs();
+    });
+    ul.appendChild(li);
+  }
+}
+$('docsBtn').addEventListener('click', () => { renderDocs(); docsDlg.showModal(); });
+$('nuevaBtn').addEventListener('click', () => {
+  newDoc(); docsDlg.close(); setMode('escribir');
+  setTimeout(() => titulo.focus(), 50);
+});
+$('ayudaBtn').addEventListener('click', () => { docsDlg.close(); ayudaDlg.showModal(); });
+$('prnBtn').addEventListener('click', () => { docsDlg.close(); saveNow(); setTimeout(() => window.print(), 150); });
+
+/* Exportar e importar */
+const safeName = s => (s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'homilia';
+function deliver(name, text, type) {
+  const blob = new Blob([text], { type });
+  try {
+    if (window.matchMedia('(pointer:coarse)').matches && navigator.canShare && window.File) {
+      const f = new File([blob], name, { type });
+      if (navigator.canShare({ files: [f] })) { navigator.share({ files: [f], title: name }).catch(() => {}); return; }
+    }
+  } catch (e) {}
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const EXPORT_CSS = 'body{font:19px/1.6 Georgia,"Iowan Old Style",serif;max-width:40em;margin:2em auto;padding:0 1.2em 4em;color:#2A241D;background:#FFFBF5}' +
+  'h1{color:#A4533F;font-size:1.6em;line-height:1.2}h2{color:#A4533F;font-size:1.3em}h3{color:#B5604A;font-size:1.08em}' +
+  'blockquote{margin:0 0 .8em;padding-left:.9em;border-left:3px solid #B5604A;font-style:italic}p,li{margin:0 0 .7em}' +
+  '.k0{--uc:#2A241D;--hb:rgba(42,36,29,.12)}.k1{--uc:#B98B00;--hb:rgba(255,204,40,.45)}.k2{--uc:#C0553A;--hb:rgba(240,140,110,.34)}' +
+  '.k3{--uc:#2F8A43;--hb:rgba(110,200,120,.34)}.k4{--uc:#2B6FB3;--hb:rgba(110,170,235,.34)}.k5{--uc:#8E46A8;--hb:rgba(200,140,230,.32)}' +
+  'span.sb{text-decoration:underline;text-decoration-color:var(--uc);text-decoration-thickness:2px;text-underline-offset:.22em}' +
+  'mark.hl{background:var(--hb);color:inherit;border-radius:.18em}.bh{background:var(--hb);box-shadow:0 0 0 .3em var(--hb);border-radius:.25em}' +
+  '[data-indent="1"]{margin-left:6%}[data-indent="2"]{margin-left:12%}[data-indent="3"]{margin-left:18%}[data-indent="4"]{margin-left:24%}' +
+  '[data-indent="5"]{margin-left:30%}[data-indent="6"]{margin-left:36%}[data-indent="7"]{margin-left:42%}[data-indent="8"]{margin-left:48%}' +
+  '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
+$('expBtn').addEventListener('click', () => {
+  if (!cur) return;
+  dirty = true; saveNow();
+  const title = cur.title || 'Homilía';
+  const data = JSON.stringify({ app: 'predicando', v: 1, title: cur.title, html: cur.html, strokes: cur.strokes, created: cur.created }).replace(/</g, '\\u003c');
+  const html = '<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + esc(title) + '</title><style>' + EXPORT_CSS + '</style></head><body><h1>' + esc(title) + '</h1>\n' + cur.html +
+    '\n<script type="application/json" id="predicando-data">' + data + '<\/script></body></html>';
+  deliver(safeName(title) + '.html', html, 'text/html');
+});
+$('bakBtn').addEventListener('click', () => {
+  dirty = true; saveNow();
+  const all = docs.map(d => loadDoc(d.id)).filter(Boolean);
+  const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  deliver('predicando-copia-' + stamp + '.json', JSON.stringify({ app: 'predicando', v: 1, saved: Date.now(), docs: all }), 'application/json');
+});
+const fileIn = $('fileIn');
+$('impBtn').addEventListener('click', () => { fileIn.value = ''; fileIn.click(); });
+fileIn.addEventListener('change', async () => {
+  const f = fileIn.files && fileIn.files[0]; if (!f) return;
+  if (f.size > 25 * 1024 * 1024) { toast('El archivo es demasiado grande.'); return; }
+  let txt; try { txt = await f.text(); } catch (e) { toast('No se ha podido leer el archivo.'); return; }
+  importFile(f.name, txt);
+});
+function cleanStrokes(a) {
+  const out = [];
+  if (!Array.isArray(a)) return out;
+  for (const s of a.slice(0, 5000)) {
+    if (!s || typeof s.b !== 'string' || !/^[a-z0-9]{1,24}$/i.test(s.b) || !Array.isArray(s.p)) continue;
+    const ax = +s.ax, ay = +s.ay, w = +s.w, k = Math.round(+s.k);
+    if (!isFinite(ax) || !isFinite(ay) || !isFinite(w) || !(k >= 0 && k <= 5)) continue;
+    const p = [];
+    for (const q of s.p.slice(0, 20000)) if (Array.isArray(q) && isFinite(+q[0]) && isFinite(+q[1])) p.push([+q[0], +q[1]]);
+    if (p.length) out.push({ b: s.b, ax, ay, p, w: clamp(w, 0.02, 3), k, t: s.t === 'm' ? 'm' : 'p' });
+  }
+  return out;
+}
+function addDocData(x) {
+  if (!x || typeof x.html !== 'string') return null;
+  const d = { id: uid(), title: String(x.title || '').slice(0, 200), html: sanitizeHTML(x.html), strokes: cleanStrokes(x.strokes),
+    created: +x.created || Date.now(), updated: Date.now() };
+  if (!lsSet('doc.' + d.id, d)) { toast('No hay espacio en el navegador para importar.'); return null; }
+  docs.unshift(metaOf(d));
+  return d;
+}
+function importFile(name, txt) {
+  const ext = (name.split('.').pop() || '').toLowerCase(), base = name.replace(/\.[^.]+$/, '');
+  saveNow();
+  let opened = null, n = 0;
+  if (ext === 'json') {
+    let d; try { d = JSON.parse(txt); } catch (e) { toast('El archivo no es una copia válida.'); return; }
+    const list = d && d.app === 'predicando' ? (Array.isArray(d.docs) ? d.docs : [d]) : null;
+    if (!list) { toast('El archivo no es una copia de Predicando.'); return; }
+    for (const x of list.slice(0, 1000)) { const nd = addDocData(x); if (nd) { n++; if (!opened) opened = nd; } }
+  } else if (ext === 'html' || ext === 'htm') {
+    const dp = new DOMParser().parseFromString(txt, 'text/html');
+    const dat = dp.getElementById('predicando-data');
+    if (dat) { try { const nd = addDocData(JSON.parse(dat.textContent)); if (nd) { n = 1; opened = nd; } } catch (e) {} dat.remove(); }
+    if (!opened) {
+      const h1 = dp.querySelector('h1');
+      const title = ((dp.title || '').trim() || (h1 && h1.textContent.trim()) || base).slice(0, 200);
+      if (h1 && h1.textContent.trim() === title) h1.remove();
+      const nd = addDocData({ title, html: dp.body ? dp.body.innerHTML : '' });
+      if (nd) { n = 1; opened = nd; }
+    }
+  } else {
+    const nd = addDocData({ title: base, html: textToHTML(txt, ext === 'md' || ext === 'markdown') });
+    if (nd) { n = 1; opened = nd; }
+  }
+  saveIndex();
+  if (opened) { openDoc(opened.id, opened); docsDlg.close(); }
+  toast(n === 1 ? 'Homilía importada.' : n ? 'Importadas ' + n + ' homilías.' : 'No se ha importado nada.');
+}
+
+/* ================= Atajos ================= */
+document.addEventListener('keydown', e => {
+  const k = (e.key || '').toLowerCase();
+  if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+  if (k === 's') { e.preventDefault(); dirty = true; saveNow(); toast('Guardado.'); return; }
+  if (mode === 'resaltar' && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) doRedo(); else doUndo(); }
+});
+
+/* Cambios de tamaño: se recolocan los dibujos y la marca */
+let roRaf = 0;
+new ResizeObserver(() => { if (!roRaf) roRaf = requestAnimationFrame(() => { roRaf = 0; autoTitle(); renderInk(); placeGuide(); }); }).observe(page);
+
+/* ================= Inicio ================= */
+const SAMPLE_T = 'Ejemplo · I Domingo de Adviento';
+const SAMPLE_H = '<h2>Velad</h2>' +
+  '<p>Comenzamos hoy el Adviento, un tiempo para despertar. El Señor no nos pide que tengamos miedo, sino que estemos atentos: que no pase de largo cuando llame a nuestra puerta.</p>' +
+  '<p data-indent="1" class="bh k1">Velar no es vivir nerviosos. Es vivir con <span class="sb k2">el corazón despierto</span>, como quien espera a un amigo y deja la luz encendida.</p>' +
+  '<p>Hay muchas maneras de dormirse: la prisa, la rutina, la queja. Y hay una manera sencilla de despertar: rezar un poco cada día, mirar a los demás con paciencia y hacer hoy el bien que podemos.</p>' +
+  '<h3>Para esta semana</h3>' +
+  '<ul><li>Un rato de silencio cada día.</li><li>Un gesto concreto de reconciliación.</li><li>Preparar la casa y el corazón para la Navidad.</li></ul>' +
+  '<p>Que María, la mujer que supo esperar, nos enseñe a velar con alegría.</p>';
+function init() {
+  root.style.setProperty('--fs-h', fsH + 'px');
+  if (!docs.length) {
+    newDoc(SAMPLE_T, SAMPLE_H);
+    setTimeout(() => toast('Bienvenido. En el botón ☰ de arriba a la derecha tienes tus homilías y la ayuda.', 5000), 900);
+  } else {
+    const last = lsGet('last', null);
+    openDoc(docs.some(d => d.id === last) ? last : docs[0].id);
+  }
+  setTool(tool);
+  setMode(lsGet('mode', 'escribir'), true);
+  updUndo();
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+}
+init();
+
+/* Para pruebas automáticas */
+window.Predicando = { oir: t => { if (!listening) { listening = true; micUI(); } heardText(t); follow(); return hpos; }, pos: () => hpos, palabras: () => getW().length };
+})();
+</script>
+</body>
+</html>
