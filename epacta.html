@@ -583,10 +583,10 @@
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
     // Preferencia de recorte (por defecto: activado en móvil, desactivado en pantallas grandes)
-    const cropKey = () => 'cl_crop_' + (isMobile() ? 'm' : 'd');
+    const cropKey = () => 'cl_recorte_' + (isMobile() ? 'm' : 'd');   // clave nueva: el recorte vuelve a estar activado para todos
     function cropOn() {
       try { const v = localStorage.getItem(cropKey()); if (v !== null) return v === '1'; } catch (_) {}
-      return isMobile();
+      return true;                                   // recorte de márgenes activado por defecto en todos los dispositivos
     }
     function setCropPref(on) { try { localStorage.setItem(cropKey(), on ? '1' : '0'); } catch (_) {} }
     function region() { return (cropOn() && view.crop) ? view.crop : view.full; }
