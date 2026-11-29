@@ -109,6 +109,17 @@
     }
 
     /* ---- Reloj (hora de Madrid) ---- */
+    /* ---- Botón de recorte de márgenes (arriba a la derecha) ---- */
+    #btnCrop {
+      position: fixed; z-index: 26; top: 8px; right: 10px;
+      top: calc(env(safe-area-inset-top) + 8px); right: calc(env(safe-area-inset-right) + 10px);
+      width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+      background: var(--btn2); color: var(--text); font-size: 18px; line-height: 40px; text-align: center; padding: 0;
+      box-shadow: 0 3px 10px rgba(0,0,0,.3); opacity: .4; transition: opacity .5s ease, background-color .2s;
+    }
+    #btnCrop.on { background: var(--accent); color: var(--bg); }
+    #btnCrop.active, #btnCrop:focus-visible { opacity: 1; transition-duration: .15s; }
+
     #clock {
       position: fixed; z-index: 26;
       top: calc(0px + 8px); left: calc(0px + 10px);
@@ -330,6 +341,7 @@
     </button>
   </div>
 
+  <button id="btnCrop" title="Recortar márgenes blancos" aria-label="Recortar márgenes blancos" aria-pressed="true">✂</button>
   <div id="clock" aria-label="Hora en Madrid"><span id="clockText">--:--</span></div>
 
   <button id="btnMonag" title="Monaguillos" aria-label="Ver monaguillos y cordones"><img src="monaguillos/icono.jpg" alt=""></button>
@@ -458,14 +470,25 @@
     /* ---------- Render (con caché de las páginas vecinas) ---------- */
     const renders = new Map();       // num -> Promise<{canvas, lay}>
     let layoutKey = '';
-    function currentLayoutKey() { return stage.clientWidth + 'x' + stage.clientHeight + '@' + (window.devicePixelRatio || 1); }
+    function currentLayoutKey() { return stage.clientWidth + 'x' + stage.clientHeight + '@' + (window.devicePixelRatio || 1) + (cropOn() ? 'c' : 'f'); }
+    // Recorte de márgenes blancos: activado por defecto; el botón ✂ lo quita o lo pone
+    function cropOn() { try { const v = localStorage.getItem('hoy_recorte'); if (v !== null) return v === '1'; } catch (_) {} return true; }
+    function fullPage(pg) { const v = pg.getViewport({ scale: 1 }); return { x: 0, y: 0, w: v.width, h: v.height }; }
+    function paintCropBtn() { const on = cropOn(); $('btnCrop').classList.toggle('on', on); $('btnCrop').setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    $('btnCrop').addEventListener('click', () => {
+      const on = !cropOn();
+      try { localStorage.setItem('hoy_recorte', on ? '1' : '0'); } catch (_) {}
+      paintCropBtn(); toast(on ? 'Márgenes recortados' : 'Página completa');
+      if (page !== null) show(page);
+    });
+    paintCropBtn();
     function renderPage(num) {
       const key = currentLayoutKey();
       if (key !== layoutKey) { renders.clear(); layoutKey = key; }
       if (renders.has(num)) return renders.get(num);
       const job = (async () => {
         const pg = await pdfDoc.getPage(num);
-        const r = await getCrop(num, pg);
+        const r = cropOn() ? await getCrop(num, pg) : fullPage(pg);
         const lay = layoutFor(r);
         const s = scaleFor(r, lay.scale);
         const canvas = await drawPage(pg, r, s);
@@ -979,8 +1002,8 @@
     const fabs = document.querySelector('.fabs');
     let fadeT;
     const btnMonag = $('btnMonag');
-    function wake() { clearTimeout(fadeT); fabs.classList.add('active'); btnMonag.classList.add('active'); }
-    function sleepSoon() { clearTimeout(fadeT); fadeT = setTimeout(() => { fabs.classList.remove('active'); btnMonag.classList.remove('active'); }, 1500); }
+    function wake() { clearTimeout(fadeT); fabs.classList.add('active'); btnMonag.classList.add('active'); $('btnCrop').classList.add('active'); }
+    function sleepSoon() { clearTimeout(fadeT); fadeT = setTimeout(() => { fabs.classList.remove('active'); btnMonag.classList.remove('active'); $('btnCrop').classList.remove('active'); }, 1500); }
     document.addEventListener('pointerdown', wake, true);
     document.addEventListener('pointerup', sleepSoon, true);
     document.addEventListener('pointercancel', sleepSoon, true);
