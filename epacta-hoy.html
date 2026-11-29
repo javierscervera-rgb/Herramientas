@@ -100,6 +100,8 @@
     .fab.today.away { background: var(--btn2); color: var(--accent-alt); box-shadow: 0 6px 18px rgba(0,0,0,.45), 0 2px 5px rgba(0,0,0,.35), inset 0 0 0 2px var(--accent); }
     .fab.cal { background: var(--btn2); color: var(--text); }
     .fab.cal svg { width: 44%; height: 44%; }
+    .fab.idx { background: var(--btn2); color: var(--text); }
+    .fab.idx svg { width: 44%; height: 44%; }
     /* El selector de fecha nativo va encima del botón del calendario, invisible */
     .fab.cal input {
       position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
@@ -275,6 +277,19 @@
     .bible-reader-footer a:hover { text-decoration: underline; }
     #bibleReader { z-index: 110; }
 
+
+    /* ---- Índice del calendario ---- */
+    .indice-ov { position: fixed; inset: 0; z-index: 115; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 12px; }
+    .indice-box { background: #201D18; color: #F0E8DC; border: 1px solid #37312B; border-radius: 14px; width: min(460px, 100%); max-height: 86vh; display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,.5); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+    .indice-head { display: flex; align-items: center; justify-content: space-between; padding: .8rem 1rem; border-bottom: 1px solid #37312B; }
+    .indice-head h3 { margin: 0; font-size: 1.05rem; color: #D88972; }
+    .indice-head button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid #37312B; background: #292420; color: #F0E8DC; font-size: 1.3rem; cursor: pointer; }
+    .indice-list { overflow-y: auto; padding: .6rem .8rem 1rem; -webkit-overflow-scrolling: touch; }
+    .indice-g { margin: .8rem .2rem .35rem; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #CD8B75; }
+    .indice-g:first-child { margin-top: .2rem; }
+    .indice-list button.it { display: block; width: 100%; text-align: left; margin-bottom: .3rem; padding: .6rem .8rem; border-radius: 9px; border: 1px solid #37312B; background: #292420; color: #F0E8DC; font: .95rem system-ui, -apple-system, sans-serif; cursor: pointer; }
+    .indice-list button.it:hover, .indice-list button.it:active { border-color: #CD8B75; }
+
     /* ---- Aviso breve ---- */
     #toast {
       position: fixed; z-index: 40; left: 50%; top: calc(0px + 14px);
@@ -310,6 +325,9 @@
       </svg>
       <input type="date" id="dateInput" aria-label="Elegir fecha">
     </label>
+    <button class="fab idx" id="btnIndice" title="Índice del calendario" aria-label="Índice del calendario">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
+    </button>
   </div>
 
   <div id="clock" aria-label="Hora en Madrid"><span id="clockText">--:--</span></div>
@@ -346,7 +364,7 @@
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/pdf.worker.min.mjs';
 
-    const PDF_URL = './Calendario-Liturgico-CEE-2026.pdf';
+    const PDF_URL = './Calendario-Liturgico-CEE-2027.pdf';
     const MAP_URL = './date_to_page.json';
     const RETURN_MS = 5 * 60 * 1000;          // volver a hoy tras 5 minutos fuera
     const MONTHS = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -876,6 +894,46 @@
     window.addEventListener('orientationchange', () => setTimeout(fijarAltura, 300));
     if (window.visualViewport) window.visualViewport.addEventListener('resize', fijarAltura);
 
+
+    /* =========================================================
+       ÍNDICE DEL CALENDARIO (páginas iniciales y explicaciones)
+       calendario_indice.json: [{ g: grupo, t: título, p: página del PDF }]
+       ========================================================= */
+    const INDICE_URL = './calendario_indice.json';
+    let indicePromise = null;
+    function loadIndice() {
+      if (!indicePromise) indicePromise = fetch(INDICE_URL).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .catch(e => { indicePromise = null; throw e; });
+      return indicePromise;
+    }
+    function closeIndice() { const o = document.querySelector('.indice-ov'); if (o) o.remove(); }
+    async function openIndice(onPick) {
+      closeIndice();
+      const ov = document.createElement('div'); ov.className = 'indice-ov';
+      ov.innerHTML = '<div class="indice-box" role="dialog" aria-label="Índice del calendario"><div class="indice-head"><h3>Índice del calendario</h3><button type="button" aria-label="Cerrar">×</button></div><div class="indice-list"><div class="indice-g">Cargando…</div></div></div>';
+      document.body.append(ov);
+      ov.addEventListener('click', e => { if (e.target === ov) closeIndice(); });
+      ov.querySelector('.indice-head button').addEventListener('click', closeIndice);
+      const list = ov.querySelector('.indice-list');
+      try {
+        const items = await loadIndice();
+        list.innerHTML = '';
+        let g = null;
+        for (const it of items) {
+          if (it.g !== g) { g = it.g; const h = document.createElement('div'); h.className = 'indice-g'; h.textContent = g; list.append(h); }
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'it'; b.textContent = it.t;
+          b.addEventListener('click', () => { closeIndice(); onPick(it.p, it.t); });
+          list.append(b);
+        }
+      } catch (e) { list.innerHTML = '<div class="indice-g">No se pudo cargar el índice.</div>'; }
+    }
+    function tituloIndice(p) {           // sección del índice a la que pertenece una página
+      return loadIndice().then(items => { let t = ''; for (const it of items) if (it.p <= p) t = it.t; return t; }).catch(() => '');
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeIndice(); });
+
+    $('btnIndice').addEventListener('click', () => openIndice((p, t) => { userNav(); show(p, page === null ? 0 : Math.sign(p - page)); toast(t); }));
+
     /* ---------- Navegación ---------- */
     function userNav() { lastNav = Date.now(); }
     function next() { if (page < maxPage) { userNav(); show(page + 1, +1); } else bounce(-1); }
@@ -1071,7 +1129,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.target === dateInput) return;
-      if (bibleReader.classList.contains('open')) return;
+      if (bibleReader.classList.contains('open') || document.querySelector('.indice-ov')) return;
       if (e.key === 'ArrowRight' || e.key === 'PageDown') next();
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') prev();
       else if (e.key === 'Home' || e.key === 't') goToday();
@@ -1115,6 +1173,7 @@
         const data = await fetchWithProgress(PDF_URL, f => { $('loaderBar').style.width = Math.round(f * 100) + '%'; });
         $('loaderText').textContent = 'Preparando la página de hoy…';
         pdfDoc = await pdfjsLib.getDocument({ data }).promise;
+        minPage = 1; maxPage = pdfDoc.numPages;           // se puede pasar también a las páginas iniciales y finales
         await renderPage(todayPages()[0] || minPage);
         goToday();
         await new Promise(r => setTimeout(r, 30));

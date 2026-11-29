@@ -1,11 +1,12 @@
 /* Service worker de epacta-hoy.html (solo controla esa página).
    Si cambias el PDF del calendario, sube la versión para que se descargue de nuevo. */
-const VERSION = 'epacta-hoy-v13';
+const VERSION = 'epacta-hoy-v14';
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.4.168/';
 const PRECACHE = [
   './epacta-hoy.html',
   './epacta-hoy.webmanifest',
   './date_to_page.json',
+  './calendario_indice.json',
   './icon-epacta-192.png',
   './icon-epacta-512.png',
   './monaguillos/icono.jpg',
