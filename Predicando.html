@@ -28,7 +28,7 @@
   --k0:var(--text); --k1:#E9C34F; --k2:#E0907A; --k3:#7FC488; --k4:#78ACE0; --k5:#C993DD;
   --h0:rgba(240,232,220,.16); --h1:rgba(233,195,79,.32); --h2:rgba(224,144,122,.32);
   --h3:rgba(127,196,136,.28); --h4:rgba(120,172,224,.30); --h5:rgba(201,147,221,.30);
-  --voz:rgba(216,137,114,.30);
+  --voz:rgba(216,137,114,.24);
   --app-h:100dvh;
   --fs-w:19px;             /* letra en Escribir y Resaltar */
   --fs-h:30px;             /* letra en Homilía (se cambia pellizcando) */
@@ -165,7 +165,7 @@ body[data-mode="homilia"] #titulo{font-size:1.15em}
 body[data-mode="homilia"] .meta{display:none}
 body[data-mode="homilia"] .ed{min-height:0}
 ::highlight(voz){background-color:var(--voz)}
-.guia{position:absolute;top:calc(33.333% - 9px);left:4px;width:0;height:0;border:9px solid transparent;border-left:12px solid var(--accent);border-right:0;z-index:4;pointer-events:none;opacity:.9}
+#pbar{position:absolute;width:4px;border-radius:3px;background:var(--accent);opacity:.9;pointer-events:none;z-index:2;transition:top .35s,height .35s}
 .hctl{
   position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);z-index:5;
   display:flex;align-items:center;gap:6px;padding:6px;max-width:calc(100% - 16px);
@@ -242,7 +242,7 @@ a:has(> .logo)::before {
   html,html[data-tema]{--text:#1d1915!important;--title:#1d1915!important;--accent:#555!important;--text2:#555!important;--bg:#fff!important;
     --k0:#1d1915!important;--k1:#B98B00!important;--k2:#C0553A!important;--k3:#2F8A43!important;--k4:#2B6FB3!important;--k5:#8E46A8!important;
     --h0:rgba(0,0,0,.1)!important;--h1:rgba(255,204,40,.45)!important;--h2:rgba(240,140,110,.34)!important;--h3:rgba(110,200,120,.34)!important;--h4:rgba(110,170,235,.34)!important;--h5:rgba(200,140,230,.32)!important}
-  .top,.bar,.hctl,.guia,#toast,dialog,.meta,#ink{display:none!important}
+  .top,.bar,.hctl,#pbar,#toast,dialog,.meta,#ink{display:none!important}
   body{height:auto;overflow:visible;display:block;background:#fff}
   #wrap,#sc{position:static;overflow:visible}
   #page{max-width:none;padding:0;font-size:12.5pt!important}
@@ -322,9 +322,9 @@ a:has(> .logo)::before {
       <div class="meta" id="meta"></div>
       <article id="ed" class="ed" contenteditable="true" spellcheck="true" autocapitalize="sentences" data-ph="Escribe aquí tu homilía…" aria-label="Texto de la homilía"></article>
       <div id="pv" aria-hidden="true"></div>
+      <div id="pbar" hidden></div>
     </div>
   </main>
-  <div class="guia" id="guia" hidden></div>
   <div class="hctl" id="hctl" hidden>
     <div class="oido" id="oido"></div>
     <button type="button" class="tb mic" id="micBtn" title="Escuchar y avanzar solo"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><circle class="dot" cx="19.5" cy="4.5" r="2.2" fill="currentColor" stroke="none" opacity="0"/></svg><span id="micTxt">Escuchar</span></button>
@@ -379,8 +379,9 @@ a:has(> .logo)::before {
     <h3>Homilía</h3>
     <ul>
       <li>Pellizca con dos dedos para agrandar o reducir la letra (también con A− y A+). El texto nunca se sale por los lados.</li>
-      <li>Pulsa <b>Escuchar</b>: mientras predicas, el texto sube solo y deja lo que estás diciendo a un tercio de la pantalla, donde está la marca ▸.</li>
-      <li>Si improvisas, el texto espera; cuando vuelves a lo escrito, te encuentra. Si quieres saltar a otra parte, desplázate con el dedo: seguirá desde la marca.</li>
+      <li>Pulsa <b>Escuchar</b>: mientras predicas, el párrafo que estás diciendo sube a la parte de arriba de la pantalla y se marca con una raya a su izquierda. No hace falta leer al pie de la letra: basta con que digas <b>tres palabras poco corrientes</b> de un párrafo (o <b>cuatro corrientes</b>, o una mezcla) para que lo reconozca.</li>
+      <li>Si un párrafo no cabe en la pantalla, el texto va bajando por dentro de él según avanzas.</li>
+      <li>Si improvisas, el texto espera; cuando vuelves a lo escrito, te encuentra. Si quieres saltar a otra parte, desplázate con el dedo: seguirá desde el párrafo que quede arriba.</li>
       <li>El botón ☾/☀ cambia entre noche y día. Mientras estás en este modo la pantalla no se apaga.</li>
       <li>Para escuchar hace falta conexión a internet y permiso para el micrófono. En iPhone y iPad funciona en Safari (con el Dictado activado en Ajustes › General › Teclado); en Android y en el ordenador, en Chrome o Edge.</li>
     </ul>
@@ -403,7 +404,7 @@ a:has(> .logo)::before {
 const $ = id => document.getElementById(id);
 const root = document.documentElement, body = document.body;
 const sc = $('sc'), page = $('page'), titulo = $('titulo'), meta = $('meta'), ink = $('ink'), pv = $('pv');
-const hctl = $('hctl'), guia = $('guia');
+const hctl = $('hctl'), pbar = $('pbar');
 let ed = $('ed');
 const NS = 'http://www.w3.org/2000/svg';
 const BLOCK_SEL = 'p,h1,h2,h3,h4,li,blockquote,div,pre';
@@ -589,7 +590,7 @@ function openDoc(id, obj) {
   ed.innerHTML = sanitizeHTML(d.html) || '<p><br></p>';
   ensureIds();
   undoS = []; redoS = []; updUndo();
-  hpos = -1; clearVoz();
+  curU = -1; uPos = 0; clearVoz();
   lsSet('last', d.id);
   onContent();
   sc.scrollTop = 0;
@@ -1175,7 +1176,12 @@ page.addEventListener('touchend', e => {
 });
 
 /* ================= Modo Homilía ================= */
-const STOP = new Set(('a al algo algun alguna algunas alguno algunos ante antes asi aun aunque bien cada como con contra cual cuales cuando de del desde donde dos e el ella ellas ello ellos en entre era eran es esa esas ese eso esos esta estaba estado estan estar estas este esto estos fue fueron ha habia han hasta hay la las le les lo los mas me mi mis mucho muy nada ni no nos nosotros o os otra otro para pero poco por porque que quien se sea ser si sin sino sobre su sus tambien tan tanto te ti todo todos tu tus un una unas uno unos usted ustedes y ya yo').split(' '));
+/* Palabras que no cuentan (artículos, preposiciones, verbos auxiliares…) */
+const STOP = new Set(('a al algo alguien algun alguna algunas alguno algunos ante antes aqui alli ahi aca alla ahora aquel aquella aquellas aquellos asi aun aunque bajo bien cada casi como con contra cual cuales cualquier cuando cuanto cuanta cuantos cuantas de del desde donde dos durante e el ella ellas ello ellos en entonces entre era eran eres es esa esas ese eso esos esta estaba estaban estado estais estamos estan estar estas este esto estos estoy fue fuera fueron ha habeis habia habian han has hasta hay haya hayan he hemos hacia hace hacen hacemos hizo la las le les lo los luego mal mas me mi mia mio mis mientras menos misma mismas mismo mismos mucho muchos mucha muchas muy nada nadie ni no nos nosotros nuestra nuestras nuestro nuestros nunca o os otra otras otro otros para pero poco pocos por porque pues puede pueden podemos podia que quien quienes se sea ser sera seran seria si siempre siendo sido sin sino sobre sois solo somos son soy su sus suya suyo tal tales tambien tampoco tan tanto te tenemos tener tengo tenia ti tiene tienen todavia toda todas todo todos tras tu tus tuya tuyo u un una unas uno unos usted ustedes va vais vamos van vas vez veces voy vosotros vuestra vuestro y ya yo dice dicen dijo decir hacer').split(' '));
+/* Raíz aproximada: sin plural y con las 6 primeras letras (camino/caminos, esperanza/esperar…) */
+function stemOf(t) { if (t.length > 4 && t.endsWith('s')) t = t.slice(0, -1); return t.length > 6 ? t.slice(0, 6) : t; }
+/* Palabras corrientes en una homilía (además de las cortas y de las que salen en muchos párrafos) */
+const COMMON = new Set(('dios senor jesus jesucristo cristo padre hijo hijos espiritu santo santa santos iglesia vida amor fe gracia palabra evangelio hermano hermanos hermana hermanas mundo hombre hombres mujer mujeres gente persona personas corazon tiempo cosa cosas dia dias hoy ano anos momento casa familia padres madre maria camino verdad paz luz gloria cielo tierra reino pueblo historia manera forma parte lugar nombre ojos manos alegria esperanza oracion pecado misa eucaristia nino ninos grande gran pequeno nuevo nueva bueno buena verdadero importante cristiano cristianos queridos fieles').split(' ').map(stemOf));
 const MINF = 14, MAXF = 96;
 let fsH = lsGet('fsH', 0) || Math.round(clamp(window.innerWidth / 14, 22, 34));
 function setFs(px, anchorClientY) {
@@ -1186,28 +1192,23 @@ function setFs(px, anchorClientY) {
   fsH = px; root.style.setProperty('--fs-h', px + 'px');
   autoTitle();
   if (a >= 0) sc.scrollTop += wordClient(a).top - top;
-  scheduleInk(); placeGuide();
+  scheduleInk(); placeBar();
 }
 root.style.setProperty('--fs-h', fsH + 'px');
-function guideY() { const r = sc.getBoundingClientRect(); return r.top + r.height / 3; }
-function placeGuide() {
-  const wr0 = $('wrap').getBoundingClientRect(), pr = page.getBoundingClientRect();
-  const padL = parseFloat(getComputedStyle(page).paddingLeft) || 18;
-  guia.style.left = Math.max(2, pr.left - wr0.left + padL - 17) + 'px';
-}
+function topY() { return sc.getBoundingClientRect().top + 10; }
 function enterHomily() {
   hctl.hidden = false; showCtl();
   root.style.setProperty('--fs-h', fsH + 'px');
   requestWake();
-  placeGuide();
 }
 function leaveHomily() {
   stopListening();
-  hctl.hidden = true; guia.hidden = true;
+  hctl.hidden = true; pbar.hidden = true;
   releaseWake(); clearVoz();
 }
-$('aMenos').addEventListener('click', () => { setFs(fsH - 2, guideY()); lsSet('fsH', fsH); });
-$('aMas').addEventListener('click', () => { setFs(fsH + 2, guideY()); lsSet('fsH', fsH); });
+function sizeBy(d) { setFs(fsH + d, topY()); lsSet('fsH', fsH); if (listening && curU >= 0) { placeBar(); scrollToUnit(true); } }
+$('aMenos').addEventListener('click', () => sizeBy(-2));
+$('aMas').addEventListener('click', () => sizeBy(2));
 $('temaBtn').addEventListener('click', () => {
   if (window.HSTema) window.HSTema.cambiar();
   else root.setAttribute('data-tema', root.getAttribute('data-tema') === 'claro' ? 'oscuro' : 'claro');
@@ -1239,7 +1240,7 @@ function touchFin(e) {
   if (pz && e.touches.length < 2) {
     pz = null; lastPinch = Date.now(); lsSet('fsH', fsH);
     clearTimeout(reT);
-    if (listening && hpos >= 0) setTimeout(() => scrollToWord(hpos, true), 250);
+    if (listening && curU >= 0) setTimeout(() => { placeBar(); scrollToUnit(true); }, 250);
   }
   if (!e.touches.length) { touchOn = false; lastTouchEnd = Date.now(); }
 }
@@ -1254,7 +1255,7 @@ document.addEventListener('keydown', e => {
   if (mode === 'homilia' && /^(ArrowUp|ArrowDown|PageUp|PageDown|Space| |Home|End)$/.test(e.key)) { stopAnim(); lastWheel = Date.now(); }
 });
 
-/* Desplazamiento suave hasta dejar la palabra dicha a un tercio de la pantalla */
+/* Desplazamiento suave hasta dejar arriba el párrafo que se está predicando */
 let anim = 0, progUntil = 0;
 function stopAnim() { if (anim) { cancelAnimationFrame(anim); anim = 0; } }
 function animateScroll(to) {
@@ -1272,13 +1273,19 @@ function animateScroll(to) {
   anim = requestAnimationFrame(step);
 }
 function userScrolling() { return touchOn || Date.now() - lastUserScroll < 1300; }
-function scrollToWord(i, force) {
+function scrollToUnit(force) {
   if (!force && userScrolling()) return;
-  const w = getW(); if (i < 0 || i >= w.length) return;
-  const r = wordClient(i);
-  const delta = (r.top + r.bottom) / 2 - guideY();
-  if (!force && Math.abs(delta) < (r.bottom - r.top) * 0.5) return;
-  animateScroll(sc.scrollTop + delta);
+  const u = UN && UN[curU]; if (!u || !u.el.isConnected) return;
+  const sr = sc.getBoundingClientRect(), r = u.el.getBoundingClientRect();
+  let to = sc.scrollTop + r.top - sr.top - Math.min(16, sr.height * 0.03);
+  if (r.height > sr.height * 0.95 && uPos > 0 && u.w[uPos]) {       // no cabe en la pantalla: se sigue por dentro
+    const wq = wordClient(u.w[uPos].i);
+    const dentro = sc.scrollTop + wq.top - sr.top - sr.height * 0.3;
+    const tope = sc.scrollTop + r.bottom - sr.top - sr.height * 0.6;
+    to = Math.max(to, Math.min(dentro, tope));
+  }
+  if (Math.abs(to - sc.scrollTop) < 3) return;
+  animateScroll(to);
 }
 sc.addEventListener('scroll', () => {
   if (mode !== 'homilia' || pz || Date.now() - lastPinch < 400) return;
@@ -1289,10 +1296,11 @@ function armReanchor() {
   clearTimeout(reT);
   reT = setTimeout(() => { if (userScrolling()) armReanchor(); else reanchor(); }, 700);
 }
-function reanchor() {
+function reanchor() {                 // tras desplazar a mano: sigue desde el párrafo que queda arriba
   if (!listening) return;
-  const i = wordAtClientY(guideY());
-  if (i >= 0) { hpos = i; ignore = heard.length; markVoz(i); }
+  const u = unitAtTop(); if (u < 0) return;
+  curU = u; uPos = firstVisibleIn(u); ignore = heard.length;
+  placeBar(); markUnit([]);
 }
 
 /* Mostrar y ocultar los controles */
@@ -1331,20 +1339,14 @@ $('reloj').addEventListener('click', () => {
 /* ---------- Escuchar: reconocimiento de voz y alineación con el texto ---------- */
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const HL = !!(window.CSS && CSS.highlights && window.Highlight);
-let rec = null, listening = false, heard = [], ignore = 0, hpos = -1, procT = 0, lastGlobal = 0, fails = 0, startedAt = 0;
-function markVoz(pos) {
-  if (!HL) return;
-  const w = getW(); if (pos < 0 || pos >= w.length) return;
-  const h = new Highlight();
-  for (let i = Math.max(0, pos - 3); i <= pos; i++) h.add(wordRange(i));
-  CSS.highlights.set('voz', h);
-}
+let rec = null, listening = false, heard = [], ignore = 0, procT = 0, fails = 0, startedAt = 0;
+let curU = -1, uPos = 0;               // párrafo actual y avance dentro de él
 function clearVoz() { if (HL) CSS.highlights.delete('voz'); }
 function micUI() {
   $('micBtn').classList.toggle('on', listening);
   $('micTxt').textContent = listening ? 'Parar' : 'Escuchar';
   $('micBtn').querySelector('.dot').setAttribute('opacity', listening ? '1' : '0');
-  guia.hidden = !listening;
+  placeBar();
   if (!listening) { $('oido').textContent = ''; showCtl(); }
 }
 $('micBtn').addEventListener('click', () => { if (listening) stopListening(); else startListening(); });
@@ -1352,11 +1354,11 @@ function startListening() {
   if (!SR) { toast('Este navegador no reconoce la voz. En iPhone y iPad usa Safari; en Android o en el ordenador, Chrome o Edge.', 6000); return; }
   if (!getW().length) { toast('No hay texto que seguir.'); return; }
   listening = true; fails = 0; heard = []; ignore = 0;
-  if (hpos < 0 || !isVisible(hpos)) hpos = Math.max(0, wordAtClientY(sc.getBoundingClientRect().top + 8));
-  markVoz(hpos); micUI(); placeGuide(); startClock(); requestWake(); showCtl();
+  const u = unitAtTop();
+  if (curU < 0 || !unitVisible(curU)) { curU = u; uPos = firstVisibleIn(u); }
+  micUI(); markUnit([]); startClock(); requestWake(); showCtl();
   startRec();
 }
-function isVisible(i) { const r = wordClient(i), b = sc.getBoundingClientRect(); return r.bottom > b.top && r.top < b.bottom; }
 function stopListening() {
   if (!listening) return;
   listening = false;
@@ -1406,75 +1408,109 @@ function heardText(txt) {
   if (ignore > heard.length) ignore = 0;
   const raw = txt.trim().split(/\s+/);
   $('oido').textContent = raw.slice(-7).join(' ');
-  if (!procT) procT = setTimeout(() => { procT = 0; follow(); }, 110);
+  if (!procT) procT = setTimeout(() => { procT = 0; followPara(); }, 110);
 }
-function lev(a, b) {
-  const m = a.length, n = b.length; let p = new Array(n + 1);
-  for (let j = 0; j <= n; j++) p[j] = j;
-  for (let i = 1; i <= m; i++) {
-    const c = [i];
-    for (let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    p = c;
+/* ---------- Seguimiento por párrafos ----------
+   Cada párrafo (o lista, o cita) del texto es una unidad. Sus palabras se clasifican en
+   «poco corrientes» y «corrientes» (cortas, de la lista COMMON o presentes en muchos párrafos);
+   las que no cuentan (STOP) se ignoran. Un párrafo es el actual cuando, entre las últimas
+   16 palabras dichas, hay 3 poco corrientes suyas o 4 corrientes (o una mezcla: 1/3 + 1/4 por
+   palabra). Si varios lo cumplen, gana el de pruebas más recientes, con preferencia por el
+   siguiente y por el actual. */
+let UN = null, DICT = null, unW = null;
+function getUnits() {
+  const w = getW();
+  if (UN && unW === w) return UN;
+  unW = w; UN = []; DICT = new Map();
+  Array.from(ed.children).forEach(el => { if ((el.textContent || '').trim()) UN.push({ el, w: [] }); });
+  let u = 0;
+  for (let i = 0; i < w.length && u < UN.length; i++) {
+    while (u < UN.length && !UN[u].el.contains(w[i].n)) u++;
+    if (u >= UN.length) break;
+    const t = w[i].t;
+    if (t.length < 3 || STOP.has(t) || /^\d+$/.test(t)) continue;
+    const st = stemOf(t);
+    UN[u].w.push({ i, s: st });
+    let d = DICT.get(st);
+    if (!d) { d = { u: new Set(), short: t.length <= 4 }; DICT.set(st, d); }
+    d.u.add(u);
   }
-  return p[n];
+  const lim = Math.max(3, Math.ceil(UN.length * 0.25));
+  DICT.forEach((d, st) => { d.k = (COMMON.has(st) || d.short || d.u.size >= lim) ? 2 : 1; });
+  return UN;
 }
-const simC = new Map();
-function sim(a, b) {
-  if (a === b) return 1;
-  if (a.length < 4 || b.length < 4 || Math.abs(a.length - b.length) > 2) return 0;
-  const k = a + '|' + b; let v = simC.get(k);
-  if (v === undefined) {
-    v = 0;
-    const p = Math.min(5, a.length - 1, b.length - 1);
-    if (p >= 4 && a.slice(0, p) === b.slice(0, p)) v = 0.8;
-    else { const r = 1 - lev(a, b) / Math.max(a.length, b.length); if (r >= 0.75) v = r; }
-    if (simC.size > 30000) simC.clear();
-    simC.set(k, v);
+function unitAtTop() {
+  const un = getUnits(); if (!un.length) return -1;
+  const top = sc.getBoundingClientRect().top + 24;
+  for (let u = 0; u < un.length; u++) if (un[u].el.getBoundingClientRect().bottom > top) return u;
+  return un.length - 1;
+}
+function unitVisible(u) {
+  const x = UN && UN[u]; if (!x || !x.el.isConnected) return false;
+  const r = x.el.getBoundingClientRect(), b = sc.getBoundingClientRect();
+  return r.bottom > b.top && r.top < b.bottom;
+}
+function firstVisibleIn(u) {
+  const x = UN && UN[u]; if (!x) return 0;
+  const top = sc.getBoundingClientRect().top;
+  for (let j = 0; j < x.w.length; j++) if (wordClient(x.w[j].i).top >= top) return j;
+  return 0;
+}
+function placeBar() {
+  const u = listening && mode === 'homilia' && UN && UN[curU];
+  if (!u || !u.el.isConnected) { pbar.hidden = true; return; }
+  const pr = page.getBoundingClientRect(), r = u.el.getBoundingClientRect();
+  pbar.hidden = false;
+  pbar.style.left = Math.max(3, r.left - pr.left - 12) + 'px';
+  pbar.style.top = (r.top - pr.top) + 'px';
+  pbar.style.height = r.height + 'px';
+}
+function markUnit(q) {                 // se iluminan, en el párrafo actual, las palabras reconocidas
+  if (!HL) return;
+  const u = UN && UN[curU]; if (!u) { clearVoz(); return; }
+  const set = new Set(q), h = new Highlight();
+  for (const x of u.w) if (set.has(x.s)) h.add(wordRange(x.i));
+  CSS.highlights.set('voz', h);
+}
+function heardWindow() {
+  const out = [];
+  for (let k = heard.length - 1; k >= ignore && out.length < 16; k--) {
+    const t = heard[k];
+    if (t.length < 3 || STOP.has(t) || /^\d+$/.test(t)) continue;
+    out.unshift(stemOf(t));
   }
-  return v;
+  return out;
 }
-/* Alineación local (Smith-Waterman) entre lo último oído y una ventana del texto */
-function align(q, from, to, pen) {
-  const w = getW(), M = to - from, K = q.length;
-  if (M <= 0) return null;
-  let prev = new Float32Array(M + 1), cu = new Float32Array(M + 1), best = null;
-  for (let i = 1; i <= K; i++) {
-    const qi = q[i - 1], wq = STOP.has(qi) ? 0.6 : 2;
-    cu[0] = 0;
-    for (let j = 1; j <= M; j++) {
-      const s = sim(qi, w[from + j - 1].t);
-      let v = prev[j - 1] + (s > 0 ? wq * s : -0.7);
-      const up = prev[j] - 0.6, left = cu[j - 1] - 0.35;
-      if (up > v) v = up; if (left > v) v = left; if (v < 0) v = 0;
-      cu[j] = v;
-      if (s > 0 && i >= K - 2) {
-        const pos = from + j - 1, sc2 = v - (K - i) * 0.5 - pen(pos);
-        if (!best || sc2 > best.sc) best = { sc: sc2, raw: v, pos, i };
-      }
-    }
-    const t = prev; prev = cu; cu = t;
-  }
-  return best;
-}
-function follow() {
+function followPara() {
   if (mode !== 'homilia' || !listening) return;
-  const q = heard.slice(Math.max(ignore, heard.length - 12));
-  if (q.length < 3) return;
-  const w = getW(), N = w.length; if (!N) return;
-  const h = Math.max(0, hpos);
-  let best = align(q, Math.max(0, h - 60), Math.min(N, h + 400), p => p >= h ? (p - h) * 0.004 : (h - p) * 0.03);
-  if (!best || best.raw < 5.5) {
-    const now = Date.now(); if (now - lastGlobal < 900) return;
-    lastGlobal = now;
-    best = align(q, 0, N, p => Math.abs(p - h) * 0.0005);
-    if (!best || best.raw < 9) return;
+  const un = getUnits(); if (!un.length) return;
+  const q = heardWindow(); if (!q.length) return;
+  const n = q.length, ev = new Map();
+  q.forEach((st, k) => {
+    const d = DICT.get(st); if (!d) return;
+    const age = n - 1 - k, wt = age < 6 ? 1 : Math.max(0.25, 1 - (age - 5) * 0.08);   // lo último pesa más
+    d.u.forEach(u => {
+      let e = ev.get(u); if (!e) { e = { r: new Map(), c: new Map() }; ev.set(u, e); }
+      const m = d.k === 1 ? e.r : e.c;
+      m.set(st, Math.max(m.get(st) || 0, wt));
+    });
+  });
+  let best = -1, bestRank = -1;
+  ev.forEach((e, u) => {
+    if (e.r.size / 3 + e.c.size / 4 < 0.999) return;            // 3 poco corrientes o 4 corrientes
+    let rank = 0; e.r.forEach(v => { rank += v / 3; }); e.c.forEach(v => { rank += v / 4; });
+    rank += u === curU + 1 ? 0.12 : u === curU ? 0.06 : -Math.min(0.3, Math.abs(u - curU) * 0.02);
+    if (rank > bestRank) { bestRank = rank; best = u; }
+  });
+  if (best >= 0 && best !== curU) { curU = best; uPos = 0; }
+  const cu = UN[curU];
+  if (cu) {                                                       // avance dentro del párrafo
+    for (const st of q.slice(-8)) {
+      for (let j = uPos; j < cu.w.length && j < uPos + 25; j++) if (cu.w[j].s === st) { uPos = j; break; }
+    }
   }
-  const pos = Math.min(N - 1, best.pos + Math.round((q.length - best.i) * 0.6));
-  if (pos < h && (h - pos <= 8 || best.raw < 8)) return;
-  if (pos > h + 150 && best.raw < 8) return;
-  hpos = pos; markVoz(pos); scrollToWord(pos);
+  placeBar(); markUnit(q); scrollToUnit();
 }
-
 /* ================= Google Drive (carpeta privada de la aplicación) =================
    Mismo ID de cliente y mismo permiso (drive.appdata) que la Biblia; el token se comparte.
    Cada homilía es un archivo «predicando-<id>.json» en la carpeta oculta de la app, con
@@ -1872,7 +1908,7 @@ document.addEventListener('keydown', e => {
 
 /* Cambios de tamaño: se recolocan los dibujos y la marca */
 let roRaf = 0;
-new ResizeObserver(() => { if (!roRaf) roRaf = requestAnimationFrame(() => { roRaf = 0; autoTitle(); renderInk(); placeGuide(); }); }).observe(page);
+new ResizeObserver(() => { if (!roRaf) roRaf = requestAnimationFrame(() => { roRaf = 0; autoTitle(); renderInk(); placeBar(); }); }).observe(page);
 
 /* ================= Inicio ================= */
 const SAMPLE_T = 'Ejemplo · I Domingo de Adviento';
@@ -1901,7 +1937,7 @@ function init() {
 init();
 
 /* Para pruebas automáticas */
-window.Predicando = { oir: t => { if (!listening) { listening = true; micUI(); } heardText(t); follow(); return hpos; }, pos: () => hpos, palabras: () => getW().length };
+window.Predicando = { oir: t => { if (!listening) { listening = true; micUI(); } heardText(t); followPara(); return curU; }, parrafo: () => curU, avance: () => uPos, palabras: () => getW().length };
 })();
 </script>
 </body>
