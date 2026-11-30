@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Política de privacidad · Herramientas</title>
-<meta name="description" content="Política de privacidad de las herramientas publicadas en herramientasacerdotal.es, incluida la app Biblia y su uso de Google Drive.">
+<meta name="description" content="Política de privacidad de las herramientas publicadas en herramientasacerdotal.es, incluidas las apps Biblia y Predicando y su uso de Google Drive.">
 <style>
   :root {
     --bg: #171310;
@@ -129,10 +129,10 @@
 
 <main>
   <h1>Política de privacidad</h1>
-  <p class="meta">Última actualización: 17 de noviembre de 2026</p>
+  <p class="meta">Última actualización: 30 de noviembre de 2026</p>
 
   <div class="intro">
-    <p>Esta política explica qué datos tratan las aplicaciones y páginas publicadas en <strong>herramientasacerdotal.es</strong> (en adelante, «las Herramientas»), entre ellas la aplicación <strong>Biblia</strong>, que puede conectarse a <strong>Google Drive</strong>. En resumen: no vendemos datos, no mostramos publicidad y solo usamos la información estrictamente necesaria para que cada herramienta funcione.</p>
+    <p>Esta política explica qué datos tratan las aplicaciones y páginas publicadas en <strong>herramientasacerdotal.es</strong> (en adelante, «las Herramientas»), entre ellas las aplicaciones <strong>Biblia</strong> y <strong>Predicando</strong>, que pueden conectarse a <strong>Google Drive</strong>. En resumen: no vendemos datos, no mostramos publicidad y solo usamos la información estrictamente necesaria para que cada herramienta funcione.</p>
   </div>
 
   <nav class="indice" aria-label="Índice">
@@ -140,7 +140,7 @@
     <ol>
       <li><a href="#responsable">Responsable</a></li>
       <li><a href="#datos">Datos que se tratan</a></li>
-      <li><a href="#biblia">App Biblia y Google Drive</a></li>
+      <li><a href="#biblia">Biblia, Predicando y Google Drive</a></li>
       <li><a href="#google">Datos de usuario de Google</a></li>
       <li><a href="#uso-limitado">Uso limitado</a></li>
       <li><a href="#terceros">Servicios de terceros</a></li>
@@ -166,7 +166,7 @@
     <h2>2. Datos que se tratan</h2>
     <h3>Datos que proporcionas tú</h3>
     <ul>
-      <li>El contenido que introduces en una herramienta (por ejemplo, notas personales y referencias bíblicas propias en la app Biblia) para que esta lo guarde o procese.</li>
+      <li>El contenido que introduces en una herramienta (por ejemplo, notas personales y referencias bíblicas propias en la app Biblia, o tus homilías en Predicando) para que esta lo guarde o procese.</li>
       <li>Los datos que nos envíes si nos escribes por correo.</li>
     </ul>
     <h3>Datos de cuentas conectadas</h3>
@@ -188,7 +188,8 @@
   </section>
 
   <section id="biblia">
-    <h2>3. App Biblia: notas y referencias en Google Drive</h2>
+    <h2>3. Biblia y Predicando: tus datos en Google Drive</h2>
+    <h3>Biblia</h3>
     <p>La aplicación <strong>Biblia</strong> (<a href="https://herramientasacerdotal.es/Biblia.html">herramientasacerdotal.es/Biblia.html</a>) permite escribir notas personales y añadir referencias cruzadas propias a los versículos. Para que estén disponibles en todos tus dispositivos, se guardan en tu propia cuenta de Google Drive.</p>
     <div class="tabla">
       <table>
@@ -210,11 +211,21 @@
       <li>Para no tener que volver a conectarte en cada visita, el navegador guarda en su almacenamiento local un token de acceso temporal, que caduca en aproximadamente una hora, y una copia de trabajo de tus notas. Al pulsar «Desconectar» en la app se borran el token y la copia local.</li>
       <li>Puedes borrar definitivamente los datos guardados en Drive desde Google Drive › Configuración › Gestionar aplicaciones › Biblia › «Eliminar datos de aplicación ocultos», o revocando el acceso (ver <a href="#revocar">apartado 11</a>).</li>
     </ul>
+    <h3>Predicando</h3>
+    <p>La aplicación <strong>Predicando</strong> (<a href="https://herramientasacerdotal.es/Predicando.html">herramientasacerdotal.es/Predicando.html</a>) sirve para escribir, preparar y predicar homilías. Si la conectas a Google Drive, usa el mismo permiso descrito arriba (<code>drive.appdata</code>) para que tengas tus homilías en todos tus dispositivos.</p>
+    <ul>
+      <li><strong>Qué guarda:</strong> un archivo por homilía, <code>predicando-&lt;identificador&gt;.json</code>, con su título, el texto, los subrayados, resaltados y dibujos, y la fecha de cada cambio. Cuando borras una homilía, su archivo se queda vacío, solo con una marca de borrado, para que desaparezca también en tus otros dispositivos.</li>
+      <li><strong>Dónde:</strong> en la misma carpeta de datos de aplicación de tu Drive, oculta y privada. No ve ningún otro archivo de tu Drive.</li>
+      <li>La conexión es <strong>opcional</strong>: sin ella, las homilías se guardan solo en el almacenamiento local de tu navegador.</li>
+      <li>Los archivos viajan <strong>directamente entre tu navegador y Google Drive</strong>; no pasan por ningún servidor nuestro.</li>
+      <li>El token de acceso temporal se guarda en el navegador y se comparte con la Biblia, porque es el mismo permiso. Al pulsar «Desconectar» en Predicando se deja de sincronizar; las homilías siguen en tu navegador y en tu Drive hasta que las borres.</li>
+      <li>El modo Homilía puede usar el <strong>reconocimiento de voz del propio navegador</strong> para avanzar el texto mientras predicas. El audio lo procesa el servicio de voz del navegador (Apple en Safari; Google o Microsoft en Chrome o Edge) según su propia política. Predicando no graba ni guarda el audio ni lo que se dice: solo lo usa en el momento para saber por dónde vas.</li>
+    </ul>
   </section>
 
   <section id="google">
     <h2>4. Datos de usuario de Google en general</h2>
-    <p>Las Herramientas que usan el inicio de sesión de Google (OAuth 2.0) solicitan solo los permisos (<em>scopes</em>) mínimos necesarios para la función que pides, y la pantalla de consentimiento de Google te muestra exactamente cuáles son antes de aceptar. Actualmente el único permiso de Google que se solicita es el de la app Biblia descrito en el apartado 3.</p>
+    <p>Las Herramientas que usan el inicio de sesión de Google (OAuth 2.0) solicitan solo los permisos (<em>scopes</em>) mínimos necesarios para la función que pides, y la pantalla de consentimiento de Google te muestra exactamente cuáles son antes de aceptar. Actualmente el único permiso de Google que se solicita es el descrito en el apartado 3 (<code>drive.appdata</code>), que usan la Biblia y Predicando.</p>
     <h3>Cómo se tratan</h3>
     <ul>
       <li>Las solicitudes a las API de Google se hacen <strong>directamente desde tu navegador</strong> a los servidores de Google, con un token temporal.</li>
@@ -231,7 +242,7 @@
     </div>
     <p>En concreto:</p>
     <ul>
-      <li>Los datos de Google solo se usan para ofrecer las funciones visibles para ti dentro de la herramienta (en la Biblia, guardar y sincronizar tus notas).</li>
+      <li>Los datos de Google solo se usan para ofrecer las funciones visibles para ti dentro de la herramienta (en la Biblia, guardar y sincronizar tus notas; en Predicando, tus homilías).</li>
       <li>No se transfieren a terceros, salvo que sea necesario para prestar esas funciones, cumplir la ley o en caso de fusión o adquisición, con tu consentimiento previo.</li>
       <li>No se usan para publicidad, incluida la personalizada o el <em>retargeting</em>.</li>
       <li>Ninguna persona lee tus datos, salvo con tu consentimiento expreso, por motivos de seguridad o por obligación legal.</li>
@@ -254,8 +265,8 @@
   <section id="almacenamiento">
     <h2>7. Almacenamiento y conservación</h2>
     <ul>
-      <li><strong>En tu navegador:</strong> preferencias (tamaño de letra, versión de la Biblia, opciones activadas) y, si te conectas a Google, el token temporal y una copia de trabajo de tus notas, hasta que los borres o pulses «Desconectar».</li>
-      <li><strong>En tu cuenta de Google:</strong> el archivo de notas de la Biblia permanece en la carpeta de datos de aplicación de tu Drive, bajo tu control, hasta que lo elimines o revoques el acceso.</li>
+      <li><strong>En tu navegador:</strong> preferencias (tamaño de letra, versión de la Biblia, opciones activadas) y, si te conectas a Google, el token temporal y una copia de trabajo de tus notas, hasta que los borres o pulses «Desconectar». Predicando guarda además tus homilías y el estado de su sincronización, hasta que las borres o elimines los datos del sitio.</li>
+      <li><strong>En tu cuenta de Google:</strong> el archivo de notas de la Biblia y los archivos de homilías de Predicando permanecen en la carpeta de datos de aplicación de tu Drive, bajo tu control, hasta que lo elimines o revoques el acceso.</li>
       <li><strong>Correos de contacto:</strong> se conservan el tiempo necesario para responderte y, como máximo, un año.</li>
     </ul>
   </section>
@@ -277,7 +288,7 @@
 
   <section id="derechos">
     <h2>10. Tus derechos</h2>
-    <p>Puedes ejercer en cualquier momento tus derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad, así como retirar tu consentimiento, escribiendo a <a href="mailto:javierscervera@gmail.com">javierscervera@gmail.com</a>. Como tus notas están en tu propio Drive, también puedes consultarlas o borrarlas directamente tú.</p>
+    <p>Puedes ejercer en cualquier momento tus derechos de acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad, así como retirar tu consentimiento, escribiendo a <a href="mailto:javierscervera@gmail.com">javierscervera@gmail.com</a>. Como tus notas y homilías están en tu propio Drive, también puedes consultarlas o borrarlas directamente tú.</p>
     <p>Si consideras que no se han respetado tus derechos, puedes presentar una reclamación ante la <a href="https://www.aepd.es" target="_blank" rel="noopener">Agencia Española de Protección de Datos</a>.</p>
   </section>
 
@@ -285,7 +296,7 @@
     <h2>11. Revocar el acceso y borrar tus datos</h2>
     <ul>
       <li>Revoca el acceso de la app a tu cuenta de Google desde <a href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Tu cuenta de Google › Seguridad › Aplicaciones de terceros</a>.</li>
-      <li>Borra las notas guardadas en Drive desde <a href="https://drive.google.com/drive/settings" target="_blank" rel="noopener">Google Drive › Configuración › Gestionar aplicaciones</a> › Biblia › Opciones › «Eliminar datos de aplicación ocultos».</li>
+      <li>Borra las notas y homilías guardadas en Drive desde <a href="https://drive.google.com/drive/settings" target="_blank" rel="noopener">Google Drive › Configuración › Gestionar aplicaciones</a> › Biblia › Opciones › «Eliminar datos de aplicación ocultos».</li>
       <li>Borra los datos locales con el botón «Desconectar» de la app o eliminando los datos del sitio en la configuración de tu navegador.</li>
     </ul>
     <a class="boton" href="https://myaccount.google.com/permissions" target="_blank" rel="noopener">Gestionar permisos de Google</a>

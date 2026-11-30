@@ -75,6 +75,10 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 @media (max-width:370px){.seg button svg.i{display:none}}
 .ibtn{flex:none;width:42px;height:42px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--border);background:var(--btn2);color:var(--text)}
 .ibtn:hover{border-color:var(--accent)}
+.ibtn{position:relative}
+.gdot{position:absolute;top:5px;right:5px;width:10px;height:10px;border-radius:50%;background:var(--k3);box-shadow:0 0 0 2px var(--btn2);pointer-events:none}
+.gdot.busy{background:var(--accent);animation:pulso 1.2s ease-in-out infinite}
+.gdot.err{background:var(--k1)}
 
 /* ---------- Barras de herramientas ---------- */
 .bar{
@@ -201,6 +205,12 @@ dialog::backdrop{background:rgba(10,8,7,.7)}
 .doc .mini{flex:none;width:44px;border-radius:11px;border:1px solid var(--border);background:var(--btn2);color:var(--text2);display:grid;place-items:center}
 .doc .mini:hover{color:var(--text);border-color:var(--accent)}
 .doc .mini.seguro{width:auto;padding:0 10px;background:var(--danger);border-color:var(--danger);color:#fff;font-size:.85rem;font-weight:600}
+.gbox{display:flex;flex-direction:column;gap:8px;padding:11px 12px;margin:0 0 12px;border:1px solid var(--border);border-radius:12px;background:var(--bg)}
+.ghead{display:flex;align-items:center;gap:8px;font:600 .95rem var(--ui);color:var(--text)}
+.ghead .gdot{position:static;box-shadow:none;margin-left:auto}
+.gst{margin:0;font-size:.85rem;color:var(--text2);line-height:1.45}
+.gbtns{display:flex;flex-wrap:wrap;gap:8px}
+.gbtns .btn{height:40px;font-size:.88rem}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
 .nota{font-size:.8rem;color:var(--text2);margin:12px 0 0;line-height:1.45}
 .ayuda{font-family:var(--serif);line-height:1.55}
@@ -256,7 +266,7 @@ a:has(> .logo)::before {
       <button type="button" role="tab" data-mode="homilia" aria-selected="false" title="Homilía"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Homilía</span></button>
     </div>
   </nav>
-  <button type="button" class="ibtn" id="docsBtn" title="Mis homilías" aria-label="Mis homilías"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+  <button type="button" class="ibtn" id="docsBtn" title="Mis homilías" aria-label="Mis homilías"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span class="gdot" id="gdot" hidden></span></button>
 </header>
 
 <!-- Barra de Escribir -->
@@ -332,6 +342,11 @@ a:has(> .logo)::before {
 <dialog id="docsDlg" aria-labelledby="docsTit">
   <div class="dh"><h2 id="docsTit">Mis homilías</h2><button type="button" class="ibtn" data-close aria-label="Cerrar"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="db">
+    <div class="gbox">
+      <div class="ghead"><svg class="i" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.2 4.4 4.4 0 0 0 7 18z"/></svg>Google Drive<span class="gdot" id="gdot2" hidden></span></div>
+      <p class="gst" id="gst"></p>
+      <div class="gbtns"><button type="button" class="btn pri" id="gcon">Conectar con Google Drive</button><button type="button" class="btn" id="gsyn" hidden>Sincronizar ahora</button><button type="button" class="btn" id="gdis" hidden>Desconectar</button></div>
+    </div>
     <button type="button" class="btn pri w" id="nuevaBtn"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Nueva homilía</button>
     <ul class="docs" id="docsList"></ul>
     <div class="acts">
@@ -341,7 +356,7 @@ a:has(> .logo)::before {
       <button type="button" class="btn" id="prnBtn">Imprimir</button>
     </div>
     <button type="button" class="btn w" id="ayudaBtn" style="margin-top:8px">Cómo se usa</button>
-    <p class="nota">Las homilías se guardan solo en este navegador. Haz de vez en cuando una «Copia de todas» y guárdala en Archivos o en tu Drive: con «Importar» la recuperas aquí o en otro dispositivo. «Importar» también abre textos (.txt, .md) y páginas (.html).</p>
+    <p class="nota">Si no conectas Google Drive, las homilías se guardan solo en este navegador: haz de vez en cuando una «Copia de todas» y guárdala en Archivos. «Importar» recupera esa copia y también abre textos (.txt, .md) y páginas (.html).</p>
   </div>
 </dialog>
 <input type="file" id="fileIn" accept=".json,.html,.htm,.txt,.md,.markdown,text/plain,text/html,application/json" hidden>
@@ -368,6 +383,14 @@ a:has(> .logo)::before {
       <li>Si improvisas, el texto espera; cuando vuelves a lo escrito, te encuentra. Si quieres saltar a otra parte, desplázate con el dedo: seguirá desde la marca.</li>
       <li>El botón ☾/☀ cambia entre noche y día. Mientras estás en este modo la pantalla no se apaga.</li>
       <li>Para escuchar hace falta conexión a internet y permiso para el micrófono. En iPhone y iPad funciona en Safari (con el Dictado activado en Ajustes › General › Teclado); en Android y en el ordenador, en Chrome o Edge.</li>
+    </ul>
+    <h3>Google Drive</h3>
+    <p>En ☰ › <b>Conectar con Google Drive</b> se conecta tu cuenta, una vez en cada dispositivo. Desde entonces, al abrir Predicando tus homilías se sincronizan solas, y también cada vez que cambias algo. Se guardan en una carpeta privada de tu Drive (no aparece entre tus archivos) y las tienes iguales en el iPhone, el iPad y el ordenador.</p>
+    <ul>
+      <li>Google da el permiso por una hora. Si ha pasado más tiempo, se sincroniza con tu primer toque en la pantalla (puede asomar un momento la ventana de Google). Nunca se hace en el modo Homilía.</li>
+      <li>El punto del botón ☰ indica el estado: verde, sincronizado; amarillo, pendiente.</li>
+      <li>Si cambias la misma homilía en dos dispositivos antes de que se sincronicen, se guardan las dos versiones: la de este dispositivo aparece como «copia de este dispositivo».</li>
+      <li>El ejemplo de Adviento no se sincroniza.</li>
     </ul>
   </div>
 </dialog>
@@ -541,6 +564,7 @@ function saveNow() {
   docs.sort((a, b) => b.updated - a.updated);
   saveIndex();
   lsSet('last', cur.id);
+  if (!gQuiet) gTouch(3000);
 }
 window.addEventListener('pagehide', saveNow);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
@@ -552,6 +576,7 @@ function newDoc(title, html, open) {
   docs.unshift(metaOf(d));
   saveIndex();
   if (open !== false) openDoc(d.id, d);
+  gTouch();
   return d;
 }
 function openDoc(id, obj) {
@@ -1450,6 +1475,245 @@ function follow() {
   hpos = pos; markVoz(pos); scrollToWord(pos);
 }
 
+/* ================= Google Drive (carpeta privada de la aplicación) =================
+   Mismo ID de cliente y mismo permiso (drive.appdata) que la Biblia; el token se comparte.
+   Cada homilía es un archivo «predicando-<id>.json» en la carpeta oculta de la app, con
+   su versión (fecha del último cambio) en appProperties. Gana la versión más reciente;
+   si cambió en los dos sitios desde la última sincronización, se conservan las dos. */
+const GCLIENT = '879149944204-kke1tg7rndjsu3lgcuqq927dbf9sa46f.apps.googleusercontent.com';
+const GSCOPE = 'https://www.googleapis.com/auth/drive.appdata';
+const DAPI = 'https://www.googleapis.com/drive/v3/files', UAPI = 'https://www.googleapis.com/upload/drive/v3/files';
+let gOn = lsGet('gsync', false) === true;
+let gTok = null, gExp = 0, gTc = null, gLoadP = null, gBusy = false, gAgain = false, gTimer = 0, gErr = '', gQuiet = false, gArmed = false;
+let gLast = +lsGet('glast', 0) || 0;
+let gSt = lsGet('gstate', {}) || {};          // id -> {f: archivo en Drive, u: versión ya sincronizada}
+let tombs = lsGet('del', {}) || {};            // id -> fecha de borrado pendiente de avisar a Drive
+function gShared() {
+  try { const t = JSON.parse(localStorage.getItem('gtok') || 'null'); if (t && t.t && t.e > gExp) { gTok = t.t; gExp = t.e; } } catch (e) {}
+}
+function gTokOk() { if (!(gTok && Date.now() < gExp - 60000)) gShared(); return !!gTok && Date.now() < gExp - 60000; }
+function gLoad() {
+  if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+  return gLoadP || (gLoadP = new Promise((ok, ko) => {
+    const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = () => ok(); s.onerror = () => { gLoadP = null; s.remove(); ko(new Error('carga')); };
+    document.head.append(s);
+  }));
+}
+async function gToken(interactive) {
+  if (gTokOk()) return gTok;
+  if (!interactive) throw new Error('auth');
+  await gLoad();
+  return new Promise((ok, ko) => {
+    gTc = gTc || google.accounts.oauth2.initTokenClient({ client_id: GCLIENT, scope: GSCOPE, callback: () => {} });
+    gTc.callback = r => {
+      if (r && r.access_token) {
+        gTok = r.access_token; gExp = Date.now() + (+r.expires_in || 3600) * 1000;
+        try { localStorage.setItem('gtok', JSON.stringify({ t: gTok, e: gExp })); } catch (e) {}
+        ok(gTok);
+      } else ko(r);
+    };
+    gTc.error_callback = e => ko(e);
+    gTc.requestAccessToken({ prompt: '' });
+  });
+}
+async function gFetch(url, opt) {
+  if (!gTokOk()) throw new Error('auth');
+  opt = opt || {};
+  opt.headers = Object.assign({ Authorization: 'Bearer ' + gTok }, opt.headers || {});
+  const r = await fetch(url, opt);
+  if (r.status === 401) { gTok = null; gExp = 0; try { localStorage.removeItem('gtok'); } catch (e) {} throw new Error('auth'); }
+  if (!r.ok) { const e = new Error('Drive ' + r.status); e.status = r.status; throw e; }
+  return r;
+}
+function gTouch(ms) { if (gOn) { clearTimeout(gTimer); gTimer = setTimeout(gSync, ms || 2000); } }
+async function gList() {
+  const out = {}, q = encodeURIComponent("name contains 'predicando-' and trashed = false");
+  let tok = '';
+  do {
+    const j = await (await gFetch(DAPI + '?spaces=appDataFolder&pageSize=1000&fields=' + encodeURIComponent('nextPageToken,files(id,name,appProperties)') +
+      '&q=' + q + (tok ? '&pageToken=' + encodeURIComponent(tok) : ''))).json();
+    for (const f of j.files || []) {
+      const m = /^predicando-([a-z0-9]{1,24})\.json$/i.exec(f.name || ''); if (!m) continue;
+      const ap = f.appProperties || {}, x = { f: f.id, t: +ap.u || 0, del: ap.d === '1' };
+      if (!out[m[1]] || x.t > out[m[1]].t) out[m[1]] = x;
+    }
+    tok = j.nextPageToken || '';
+  } while (tok);
+  return out;
+}
+async function gPush(id, fileId) {
+  const d = loadDoc(id);
+  let u, del, body;
+  if (d) { u = d.updated; del = '0'; body = { app: 'predicando', v: 1, id, title: d.title || '', html: d.html || '', strokes: d.strokes || [], created: d.created, updated: d.updated }; }
+  else if (tombs[id]) { u = tombs[id]; del = '1'; body = { app: 'predicando', v: 1, id, deleted: u }; }
+  else return;
+  const md = { appProperties: { u: String(u), d: del } };
+  if (!fileId) { md.name = 'predicando-' + id + '.json'; md.parents = ['appDataFolder']; }
+  const fd = new FormData();
+  fd.append('metadata', new Blob([JSON.stringify(md)], { type: 'application/json' }));
+  fd.append('file', new Blob([JSON.stringify(body)], { type: 'application/json' }));
+  let j;
+  try {
+    j = await (await gFetch(fileId ? UAPI + '/' + encodeURIComponent(fileId) + '?uploadType=multipart&fields=id' : UAPI + '?uploadType=multipart&fields=id',
+      { method: fileId ? 'PATCH' : 'POST', body: fd })).json();
+  } catch (e) {
+    if (fileId && e.status === 404) return gPush(id, null);       // el archivo ya no está: se crea otra vez
+    throw e;
+  }
+  gSt[id] = { f: j.id || fileId, u };
+  if (!d) delete tombs[id];
+}
+async function gPull(id, r) {
+  const x = await (await gFetch(DAPI + '/' + encodeURIComponent(r.f) + '?alt=media')).json();
+  if (!x || typeof x.html !== 'string') return false;
+  if (cur && cur.id === id && (dirty || listening)) { gAgain = true; return false; }   // se está usando ahora mismo
+  const d = { id, title: String(x.title || '').slice(0, 200), html: sanitizeHTML(x.html), strokes: cleanStrokes(x.strokes),
+    created: +x.created || r.t, updated: r.t };
+  if (!lsSet('doc.' + id, d)) throw new Error('lleno');
+  const m = metaOf(d), i = docs.findIndex(z => z.id === id);
+  if (i >= 0) docs[i] = m; else docs.push(m);
+  delete tombs[id];
+  if (cur && cur.id === id) { const st = sc.scrollTop; openDoc(id, d); sc.scrollTop = st; }
+  return true;
+}
+function gDropLocal(id) {
+  lsDel('doc.' + id);
+  docs = docs.filter(z => z.id !== id);
+  if (cur && cur.id === id) { cur = null; dirty = false; const o = docs.find(z => z.title !== SAMPLE_T) || docs[0]; if (o) openDoc(o.id); else newDoc(); }
+}
+function gCopyLocal(id) {
+  const d = loadDoc(id); if (!d) return;
+  const n = Object.assign({}, d, { id: uid(), title: (d.title || 'Sin título') + ' (copia de este dispositivo)', updated: Date.now() });
+  if (lsSet('doc.' + n.id, n)) { docs.push(metaOf(n)); gAgain = true; }
+}
+async function gSync() {
+  if (!gOn) return;
+  if (gBusy) { gAgain = true; return; }
+  if (!gTokOk()) { gArm(); gPaint(); return; }
+  gBusy = true; gErr = ''; gPaint('Sincronizando…');
+  gQuiet = true; saveNow(); gQuiet = false;
+  const wasSample = !!(cur && cur.title === SAMPLE_T);
+  let later = false, pulled = false;
+  try {
+    const remote = await gList();
+    const ids = new Set([...docs.map(d => d.id), ...Object.keys(tombs), ...Object.keys(remote)]);
+    for (const id of ids) {
+      if (!/^[a-z0-9]{1,24}$/i.test(id)) continue;
+      const meta = docs.find(d => d.id === id);
+      if (meta && meta.title === SAMPLE_T) continue;                 // el ejemplo no se sincroniza
+      const l = meta ? { t: +meta.updated || 0, del: false } : tombs[id] ? { t: tombs[id], del: true } : null;
+      const r = remote[id] || null, s = (gSt[id] && gSt[id].u) || 0;
+      const busy = !!(cur && cur.id === id && (dirty || listening));
+      const seen = () => { gSt[id] = { f: r.f, u: r.t }; };
+      if (!r) {                                                      // solo existe aquí
+        if (l && !l.del) await gPush(id, null);
+        else if (l) { delete tombs[id]; delete gSt[id]; }
+        continue;
+      }
+      if (!l) {                                                      // solo existe en Drive
+        if (r.del) seen(); else if (await gPull(id, r)) { seen(); pulled = true; }
+        continue;
+      }
+      if (l.t === r.t && l.del === r.del) { seen(); if (l.del) delete tombs[id]; continue; }
+      const lCh = l.t > s, rCh = r.t > s;
+      if (lCh && rCh) {                                              // cambió en los dos sitios
+        if (l.del && r.del) { delete tombs[id]; seen(); }
+        else if (l.del) { delete tombs[id]; if (await gPull(id, r)) { seen(); pulled = true; } }   // lo editado gana al borrado
+        else if (r.del) await gPush(id, r.f);
+        else if (busy) later = true;
+        else { gCopyLocal(id); if (await gPull(id, r)) { seen(); pulled = true; } }
+      } else if (rCh || (!lCh && r.t > l.t)) {                       // lo nuevo está en Drive
+        if (busy) { later = true; continue; }
+        if (r.del) { gDropLocal(id); seen(); }
+        else if (await gPull(id, r)) { seen(); pulled = true; }
+      } else await gPush(id, r.f);                                   // lo nuevo está aquí
+    }
+    gLast = Date.now(); lsSet('glast', gLast);
+  } catch (e) {
+    gErr = e && (e.message === 'auth' || e.type || e.error) ? 'auth' : e && e.message === 'lleno' ? 'lleno' : 'red';
+  }
+  lsSet('gstate', gSt); lsSet('del', tombs);
+  docs.sort((a, b) => b.updated - a.updated); saveIndex();
+  gBusy = false;
+  if (pulled && wasSample && cur && cur.title === SAMPLE_T && !listening) {   // primera vez en este dispositivo: se abre la última homilía
+    const o = docs.find(z => z.title !== SAMPLE_T); if (o) openDoc(o.id);
+  }
+  gPaint();
+  if (docsDlg.open) renderDocs();
+  if (gErr === 'auth') gArm();
+  if (gAgain) { gAgain = false; clearTimeout(gTimer); gTimer = setTimeout(gSync, 1500); }
+  else if (later) { clearTimeout(gTimer); gTimer = setTimeout(gSync, 30000); }
+}
+/* Si el permiso de Google (1 h) caducó, se renueva con el primer toque: abrir la ventana de
+   Google exige un gesto. Nunca en el modo Homilía. */
+function gArm() {
+  if (gArmed || !gOn) return;
+  gArmed = true;
+  const go = e => {
+    if (mode === 'homilia' || (e.target && e.target.closest && e.target.closest('.gbox'))) return;
+    document.removeEventListener('pointerup', go, true);
+    gArmed = false;
+    if (!gOn) return;
+    if (gTokOk()) { gSync(); return; }
+    gPaint('Conectando con Google…');
+    gToken(true).then(() => gSync()).catch(() => { gErr = 'auth'; gPaint(); });
+  };
+  document.addEventListener('pointerup', go, true);
+}
+async function gConnect() {
+  gErr = ''; gPaint('Conectando con Google…');
+  try { await gToken(true); }
+  catch (e) { gErr = gOn ? 'auth' : ''; gPaint(); toast('No se ha completado la conexión con Google.'); return; }
+  const first = !gOn;
+  gOn = true; lsSet('gsync', true);
+  await gSync();
+  if (first && !gErr) toast('Conectado. Tus homilías se sincronizan solas con tu Google Drive.', 4500);
+}
+function gDisconnect() {
+  gOn = false; lsSet('gsync', false); clearTimeout(gTimer); gErr = '';
+  gPaint(); toast('Desconectado de Google Drive. Tus homilías siguen en este dispositivo.', 4000);
+}
+function gPaint(busy) {
+  const state = !gOn ? '' : busy ? 'busy' : gErr || !gTokOk() ? 'err' : 'ok';
+  ['gdot', 'gdot2'].forEach(k => { const d = $(k); if (d) { d.hidden = !gOn; d.className = 'gdot' + (state ? ' ' + state : ''); } });
+  const db = $('docsBtn');
+  db.title = !gOn ? 'Mis homilías' : state === 'ok' ? 'Mis homilías · sincronizado con Google Drive' : state === 'busy' ? 'Mis homilías · sincronizando…' : 'Mis homilías · Google Drive pendiente';
+  const st = $('gst'), con = $('gcon'), syn = $('gsyn'), dis = $('gdis');
+  if (!gOn) {
+    st.textContent = 'Conecta tu cuenta de Google para tener tus homilías en todos tus dispositivos. Se guardan en una carpeta privada de tu Google Drive, que no aparece entre tus archivos.';
+    con.hidden = false; con.textContent = 'Conectar con Google Drive'; syn.hidden = dis.hidden = true; return;
+  }
+  dis.hidden = false;
+  if (busy) { st.textContent = busy; con.hidden = syn.hidden = true; return; }
+  const hora = gLast ? ' · ' + new Date(gLast).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '';
+  if (gErr === 'auth') { st.textContent = 'Hay que volver a dar permiso a Google para seguir sincronizando.'; con.hidden = false; con.textContent = 'Volver a conectar'; syn.hidden = true; return; }
+  con.hidden = true; syn.hidden = false;
+  if (gErr === 'lleno') st.textContent = 'No hay espacio en este navegador para traer todas las homilías de Drive.';
+  else if (gErr === 'red') st.textContent = 'No se ha podido sincronizar (¿sin conexión?). Se volverá a intentar solo.';
+  else if (!gTokOk()) st.textContent = 'Conectado con Google Drive. Se sincronizará con tu próximo toque en la pantalla.';
+  else st.textContent = 'Sincronizado con tu Google Drive' + hora + '.';
+}
+$('gcon').addEventListener('click', gConnect);
+$('gsyn').addEventListener('click', () => {
+  if (gTokOk()) gSync();
+  else { gPaint('Conectando con Google…'); gToken(true).then(() => gSync()).catch(() => { gErr = 'auth'; gPaint(); }); }
+});
+$('gdis').addEventListener('click', gDisconnect);
+function gStart() {
+  gPaint();
+  if (!gOn) return;
+  gLoad().catch(() => {});
+  if (gTokOk()) gSync(); else gArm();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!gOn) return;
+  if (document.visibilityState === 'visible') { if (gTokOk()) gSync(); else { gArm(); gPaint(); } }
+  else if (gTokOk()) { gQuiet = true; saveNow(); gQuiet = false; gSync(); }        // al salir, se sube lo último
+});
+window.addEventListener('online', () => { if (gOn && gTokOk()) gSync(); });
+setInterval(() => { if (gOn && document.visibilityState === 'visible' && gTokOk()) gSync(); }, 180000);
+
 /* ================= Mis homilías ================= */
 const docsDlg = $('docsDlg'), ayudaDlg = $('ayudaDlg');
 document.querySelectorAll('dialog').forEach(d => {
@@ -1472,7 +1736,7 @@ function renderDocs() {
     li.querySelector('.dup').addEventListener('click', () => {
       const s = loadDoc(d.id); if (!s) return;
       const n = newDoc((s.title || 'Sin título') + ' (copia)', s.html, false);
-      n.strokes = JSON.parse(JSON.stringify(s.strokes || [])); lsSet('doc.' + n.id, n);
+      n.strokes = JSON.parse(JSON.stringify(s.strokes || [])); lsSet('doc.' + n.id, n); gTouch();
       renderDocs(); toast('Homilía duplicada.');
     });
     const del = li.querySelector('.del');
@@ -1484,13 +1748,14 @@ function renderDocs() {
       }
       lsDel('doc.' + d.id);
       docs = docs.filter(x => x.id !== d.id); saveIndex();
+      if (gSt[d.id]) { tombs[d.id] = Date.now(); lsSet('del', tombs); gTouch(1000); }
       if (cur && cur.id === d.id) { cur = null; dirty = false; if (docs.length) openDoc(docs[0].id); else newDoc(); }
       renderDocs();
     });
     ul.appendChild(li);
   }
 }
-$('docsBtn').addEventListener('click', () => { renderDocs(); docsDlg.showModal(); });
+$('docsBtn').addEventListener('click', () => { renderDocs(); gPaint(); docsDlg.showModal(); });
 $('nuevaBtn').addEventListener('click', () => {
   newDoc(); docsDlg.close(); setMode('escribir');
   setTimeout(() => titulo.focus(), 50);
@@ -1593,6 +1858,7 @@ function importFile(name, txt) {
   }
   saveIndex();
   if (opened) { openDoc(opened.id, opened); docsDlg.close(); }
+  if (n) gTouch();
   toast(n === 1 ? 'Homilía importada.' : n ? 'Importadas ' + n + ' homilías.' : 'No se ha importado nada.');
 }
 
@@ -1629,6 +1895,7 @@ function init() {
   setTool(tool);
   setMode(lsGet('mode', 'escribir'), true);
   updUndo();
+  gStart();
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 }
 init();
