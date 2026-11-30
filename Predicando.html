@@ -159,6 +159,8 @@ body[data-mode="escribir"] .ed.vacio::before{content:attr(data-ph);position:abso
 body[data-mode="resaltar"] #page,
 body[data-mode="homilia"] #page{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body[data-mode="resaltar"] #page{touch-action:pan-y;cursor:crosshair}
+/* Resaltar: el texto ocupa el 90 % del ancho (5 % de margen a cada lado) */
+body[data-mode="resaltar"] #page{max-width:none;padding-left:max(5%,env(safe-area-inset-left,0px));padding-right:max(5%,env(safe-area-inset-right,0px))}
 body[data-mode="resaltar"][data-draw] #page{touch-action:none}
 body[data-mode="resaltar"] #sc{touch-action:pan-y}
 body[data-mode="resaltar"],body[data-mode="homilia"]{touch-action:manipulation}
@@ -831,6 +833,25 @@ function wordAt(px, py, loose) {
   }
   return best;
 }
+function nearestWord(px, py) {
+  const w = getW(); if (!w.length) return -1;
+  let lo = 0, hi = w.length - 1, ans = w.length - 1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (wr(mid).b >= py) { ans = mid; hi = mid - 1; } else lo = mid + 1; }
+  let best = -1, bd = Infinity;
+  const line = (i, dir) => {
+    const r0 = wr(i);
+    for (let j = i; j >= 0 && j < w.length && Math.abs(j - i) < 600; j += dir) {
+      const r = wr(j);
+      if (r.b < r0.t + 2 || r.t > r0.b - 2) break;
+      const dx = px < r.l ? r.l - px : px > r.r ? px - r.r : 0, dy = py < r.t ? r.t - py : py > r.b ? py - r.b : 0;
+      const d = dx * dx + 4 * dy * dy;
+      if (d < bd) { bd = d; best = j; }
+    }
+  };
+  line(ans, 1); line(ans, -1);
+  if (ans > 0) line(ans - 1, -1);
+  return best;
+}
 function wordAtClientY(cy) { const p = page.getBoundingClientRect(); return wordAt(0, cy - p.top, true); }
 function pp(e) { const p = page.getBoundingClientRect(); return { x: e.clientX - p.left, y: e.clientY - p.top }; }
 function leafBlocks() { return Array.from(ed.querySelectorAll(BLOCK_SEL)).filter(b => !b.querySelector(BLOCK_SEL)); }
@@ -1004,17 +1025,39 @@ function pathD(p) {
 }
 let inkRaf = 0;
 function scheduleInk() { if (!inkRaf) inkRaf = requestAnimationFrame(() => { inkRaf = 0; renderInk(); }); }
+/* Palabras de un párrafo (para anclar los dibujos a una palabra) */
+function blockWords(b) {
+  const out = [], tw = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let n;
+  while ((n = tw.nextNode())) { const v = n.nodeValue; WORD_RE.lastIndex = 0; let m; while ((m = WORD_RE.exec(v))) out.push({ n, s: m.index, e: m.index + m[0].length, t: norm(m[0]) }); }
+  return out;
+}
+function anchorWord(words, s) {          // la palabra guardada; si el texto cambió, la misma palabra más cercana
+  if (s.wo == null || !s.wt) return null;
+  if (words[s.wo] && words[s.wo].t === s.wt) return words[s.wo];
+  for (let d = 1; d <= 40; d++) for (const j of [s.wo - d, s.wo + d]) if (words[j] && words[j].t === s.wt) return words[j];
+  return null;
+}
 function renderInk() {
   ink.querySelectorAll('path.st:not(.live)').forEach(p => p.remove());
   rendered = [];
   if (!cur || !cur.strokes.length) return;
   const pr = page.getBoundingClientRect(), fs = baseFs();
   const map = new Map(); ed.querySelectorAll('[data-id]').forEach(el => map.set(el.getAttribute('data-id'), el));
+  const bw = new Map();
   const frag = document.createDocumentFragment();
   for (const s of cur.strokes) {
     const b = map.get(s.b); if (!b) continue;
     const r = b.getBoundingClientRect(); if (!r.width && !r.height) continue;
-    const cx = r.left - pr.left + s.ax * r.width, cy = r.top - pr.top + s.ay * r.height;
+    let cx = r.left - pr.left + s.ax * r.width, cy = r.top - pr.top + s.ay * r.height;
+    if (s.wo != null) {                  // anclado a una palabra: la sigue aunque el texto cambie de ancho o de tamaño
+      if (!bw.has(b)) bw.set(b, blockWords(b));
+      const a = anchorWord(bw.get(b), s);
+      if (a) {
+        const rg = document.createRange(); rg.setStart(a.n, a.s); rg.setEnd(a.n, a.e);
+        const q = rg.getBoundingClientRect();
+        cx = q.left - pr.left + s.ox * fs; cy = q.top - pr.top + s.oy * fs;
+      }
+    }
     const pts = s.p.map(q => [cx + q[0] * fs, cy + q[1] * fs]);
     const path = document.createElementNS(NS, 'path');
     path.setAttribute('class', 'st ' + (s.t === 'm' ? 'mk' : 'pn') + ' k' + s.k);
@@ -1052,9 +1095,11 @@ function finishStroke(G) {
   for (const q of pts) { x0 = Math.min(x0, q[0]); y0 = Math.min(y0, q[1]); x1 = Math.max(x1, q[0]); y1 = Math.max(y1, q[1]); }
   const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
   const pr = page.getBoundingClientRect();
-  const b = blockNearClientY(cy + pr.top);
-  if (!b) { renderInk(); return; }
   ensureIds();
+  const wi = nearestWord(cx, cy), W0 = getW();
+  let b = wi >= 0 ? W0[wi].n.parentElement.closest(BLOCK_SEL) : null;
+  if (!b || !ed.contains(b) || !b.getAttribute('data-id')) b = blockNearClientY(cy + pr.top);
+  if (!b) { renderInk(); return; }
   const r = b.getBoundingClientRect(), fs = baseFs();
   const st = {
     b: b.getAttribute('data-id'),
@@ -1063,6 +1108,13 @@ function finishStroke(G) {
     p: pts.map(q => [+((q[0] - cx) / fs).toFixed(3), +((q[1] - cy) / fs).toFixed(3)]),
     w: G.w, k: cols[G.tool], t: G.marker ? 'm' : 'p'
   };
+  if (wi >= 0 && b.contains(W0[wi].n)) {   // ancla: la palabra más cercana al centro del trazo
+    const words = blockWords(b), j = words.findIndex(x => x.n === W0[wi].n && x.s === W0[wi].s);
+    if (j >= 0) {
+      const q = wordClient(wi);
+      Object.assign(st, { wo: j, wt: words[j].t.slice(0, 40), ox: +((cx - (q.left - pr.left)) / fs).toFixed(3), oy: +((cy - (q.top - pr.top)) / fs).toFixed(3) });
+    }
+  }
   pushUndo();
   cur.strokes.push(st);
   afterEdit();
@@ -2015,7 +2067,10 @@ function cleanStrokes(a) {
     if (!isFinite(ax) || !isFinite(ay) || !isFinite(w) || !(k >= 0 && k <= 5)) continue;
     const p = [];
     for (const q of s.p.slice(0, 20000)) if (Array.isArray(q) && isFinite(+q[0]) && isFinite(+q[1])) p.push([+q[0], +q[1]]);
-    if (p.length) out.push({ b: s.b, ax, ay, p, w: clamp(w, 0.02, 3), k, t: s.t === 'm' ? 'm' : 'p' });
+    if (!p.length) continue;
+    const o = { b: s.b, ax, ay, p, w: clamp(w, 0.02, 3), k, t: s.t === 'm' ? 'm' : 'p' };
+    if (Number.isInteger(s.wo) && s.wo >= 0 && typeof s.wt === 'string' && isFinite(+s.ox) && isFinite(+s.oy)) Object.assign(o, { wo: s.wo, wt: s.wt.slice(0, 40), ox: +s.ox, oy: +s.oy });
+    out.push(o);
   }
   return out;
 }
