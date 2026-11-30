@@ -142,6 +142,9 @@ body[data-mode="escribir"] .ed.vacio::before{content:attr(data-ph);position:abso
 .ed mark.hl{background:var(--hb);color:inherit;border-radius:.18em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .ed .bh{background:var(--hb);box-shadow:0 0 0 .3em var(--hb);border-radius:.25em}
 .ed .drag{outline:2px dashed var(--accent);outline-offset:5px;border-radius:4px}
+.ed [data-est="b"]{font-weight:700}
+.ed [data-est="u"]{text-decoration:underline;text-decoration-thickness:max(1.5px,.07em);text-underline-offset:.2em}
+.ed [data-est="i"]{font-style:italic}
 
 #ink{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
 #ink .st{fill:none;stroke:var(--uc);stroke-linecap:round;stroke-linejoin:round}
@@ -157,6 +160,8 @@ body[data-mode="resaltar"] #page,
 body[data-mode="homilia"] #page{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body[data-mode="resaltar"] #page{touch-action:pan-y;cursor:crosshair}
 body[data-mode="resaltar"][data-draw] #page{touch-action:none}
+body[data-mode="resaltar"] #sc{touch-action:pan-y}
+body[data-mode="resaltar"],body[data-mode="homilia"]{touch-action:manipulation}
 
 /* Homilía */
 body[data-mode="homilia"] #sc{touch-action:pan-y}
@@ -376,11 +381,19 @@ a:has(> .logo)::before {
       <li><b>Borrar</b>: pasa el dedo por encima de un dibujo, un subrayado o un resaltado. Un toque en un párrafo resaltado lo quita.</li>
     </ul>
     <p>Con subrayar, resaltar y margen, el gesto vertical desplaza la página. Los colores se eligen en los círculos.</p>
+    <p><b>Con dos dedos</b>, con cualquier herramienta:</p>
+    <ul>
+      <li>Pellizca para agrandar o reducir la letra (con ratón: Ctrl y la rueda).</li>
+      <li>Toca un párrafo para ponerlo en negrita; otro toque lo subraya, el tercero lo pone en cursiva y el cuarto lo deja normal (con ratón: botón derecho).</li>
+      <li>Desliza a la derecha o a la izquierda sobre un párrafo para darle más o menos margen.</li>
+      <li>Desliza hacia arriba o hacia abajo para desplazarte.</li>
+    </ul>
     <h3>Homilía</h3>
     <ul>
       <li>Pellizca con dos dedos para agrandar o reducir la letra (también con A− y A+). El texto nunca se sale por los lados.</li>
       <li>Pulsa <b>Escuchar</b>: mientras predicas, el párrafo que estás diciendo sube a la parte de arriba de la pantalla y se marca con una raya a su izquierda. No hace falta leer al pie de la letra: basta con que digas <b>tres palabras poco corrientes</b> de un párrafo (o <b>cuatro corrientes</b>, o una mezcla) para que lo reconozca.</li>
       <li>Si un párrafo no cabe en la pantalla, el texto va bajando por dentro de él según avanzas.</li>
+      <li>Reconoce también números y fechas, escritos con cifras o con letras: «25» y «veinticinco», «1992» y «mil novecientos noventa y dos», «2.º» y «segundo», «II», «25/12» y «25 de diciembre».</li>
       <li>Si improvisas, el texto espera; cuando vuelves a lo escrito, te encuentra. Si quieres saltar a otra parte, desplázate con el dedo: seguirá desde el párrafo que quede arriba.</li>
       <li>El botón ☾/☀ cambia entre noche y día. Mientras estás en este modo la pantalla no se apaga.</li>
       <li>Para escuchar hace falta conexión a internet y permiso para el micrófono. En iPhone y iPad funciona en Safari (con el Dictado activado en Ajustes › General › Teclado); en Android y en el ordenador, en Chrome o Edge.</li>
@@ -483,6 +496,7 @@ function cleanInto(src, out, ids) {
       const ind = parseInt(n.getAttribute('data-indent'), 10);
       if (ind > 0 && ind <= 8) e.setAttribute('data-indent', String(ind));
       const k = kOf(cls); if (k && hasCls(cls, 'bh')) e.className = 'bh ' + k;
+      const est = n.getAttribute('data-est'); if (/^[bui]$/.test(est || '')) e.setAttribute('data-est', est);
       const id = n.getAttribute('data-id');
       if (ids && id && /^[a-z0-9]{1,24}$/i.test(id)) e.setAttribute('data-id', id);
     }
@@ -695,7 +709,12 @@ const CMDS = {
   h2: () => toggleBlock('h2'), h3: () => toggleBlock('h3'), p: () => exec('formatBlock', '<p>'),
   bold: () => exec('bold'), italic: () => exec('italic'), underline: () => exec('underline'),
   ul: () => exec('insertUnorderedList'), ol: () => exec('insertOrderedList'),
-  quote: () => toggleBlock('blockquote'), clear: () => exec('removeFormat')
+  quote: () => toggleBlock('blockquote'),
+  clear: () => {
+    const s = getSelection(), r = s.rangeCount && s.getRangeAt(0);
+    if (r) ed.querySelectorAll('[data-est]').forEach(b => { if (r.intersectsNode(b)) b.removeAttribute('data-est'); });
+    exec('removeFormat');
+  }
 };
 const barW = $('barW');
 barW.addEventListener('mousedown', e => { if (e.target.closest('button')) e.preventDefault(); });
@@ -736,7 +755,11 @@ function setMode(m, initial) {
     try { getSelection().removeAllRanges(); } catch (e) {}
     ensureIds();
   }
-  if (m === 'resaltar') setTool(tool); else delete body.dataset.draw;
+  if (m === 'resaltar') {
+    setTool(tool);
+    const seen = lsGet('hints', {});
+    if (!initial && (seen.dos || 0) < 2) { setTimeout(() => toast('Con dos dedos: pellizca para la letra; toca un párrafo para negrita, subrayado o cursiva; desliza a los lados para su margen.', 5000), 300); seen.dos = (seen.dos || 0) + 1; lsSet('hints', seen); }
+  } else delete body.dataset.draw;
   if (m === 'homilia') enterHomily();
   lsSet('mode', m);
   autoTitle();
@@ -1153,26 +1176,91 @@ page.addEventListener('pointerup', endGesture);
 page.addEventListener('pointercancel', endGesture);
 document.addEventListener('pointerup', e => touches.delete(e.pointerId), true);
 document.addEventListener('pointercancel', e => touches.delete(e.pointerId), true);
-page.addEventListener('contextmenu', e => { if (mode !== 'escribir') e.preventDefault(); });
-
-/* Dos dedos desplazan cuando se dibuja o se borra */
-let tf = null, inertia = 0;
-const avgY = ts => { let s = 0; for (const t of ts) s += t.clientY; return s / ts.length; };
-page.addEventListener('touchstart', e => {
-  if (mode !== 'resaltar' || !('draw' in body.dataset)) return;
-  if (e.touches.length >= 2) { cancelGesture(); cancelAnimationFrame(inertia); tf = { y: avgY(e.touches), t: performance.now(), v: 0 }; }
-}, { passive: true });
-page.addEventListener('touchmove', e => {
-  if (!tf || e.touches.length < 2) return;
-  e.preventDefault();
-  const y = avgY(e.touches), now = performance.now(), dy = y - tf.y, dt = Math.max(1, now - tf.t);
-  sc.scrollTop -= dy; tf.v = 0.75 * (dy / dt) + 0.25 * tf.v; tf.y = y; tf.t = now;
+/* ---------- Dos dedos en Resaltar ----------
+   Pellizcar: tamaño de letra. Tocar un párrafo: negrita → subrayado → cursiva → normal.
+   Deslizar a los lados sobre un párrafo: su margen. Deslizar arriba o abajo: desplazar. */
+let fsW = lsGet('fsW', 0) || 19;
+root.style.setProperty('--fs-w', fsW + 'px');
+function setFsW(px, anchorClientY) {
+  px = clamp(Math.round(px * 2) / 2, 14, 48);
+  if (px === fsW) return;
+  let a = -1, top = 0;
+  if (anchorClientY != null && getW().length) { a = wordAtClientY(anchorClientY); if (a >= 0) top = wordClient(a).top; }
+  fsW = px; root.style.setProperty('--fs-w', px + 'px');
+  autoTitle();
+  if (a >= 0) sc.scrollTop += wordClient(a).top - top;
+  scheduleInk();
+}
+const EST = ['', 'b', 'u', 'i'], EST_TXT = { b: 'Negrita', u: 'Subrayado', i: 'Cursiva', '': 'Normal' };
+function cycleStyle(b) {
+  if (!b) return;
+  const next = EST[(EST.indexOf(b.getAttribute('data-est') || '') + 1) % EST.length];
+  pushUndo();
+  if (next) b.setAttribute('data-est', next); else b.removeAttribute('data-est');
+  afterEdit();
+  toast(EST_TXT[next], 1100);
+}
+function setIndent(b, n) { if (n) b.setAttribute('data-indent', n); else b.removeAttribute('data-indent'); }
+let tg = null, inertia = 0;
+const tdist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+const tmid = ts => ({ x: (ts[0].clientX + ts[1].clientX) / 2, y: (ts[0].clientY + ts[1].clientY) / 2 });
+sc.addEventListener('touchstart', e => {
+  if (mode !== 'resaltar') return;
+  if (e.touches.length === 2) {
+    cancelGesture(); cancelAnimationFrame(inertia);
+    const m = tmid(e.touches);
+    tg = { t0: performance.now(), m0: m, d0: Math.max(10, tdist(e.touches[0], e.touches[1])), f0: fsW, kind: null,
+      block: blockAt(m.x, m.y), y: m.y, t: performance.now(), v: 0 };
+    if (e.cancelable) e.preventDefault();
+  } else if (e.touches.length > 2 && tg) tg.kind = 'x';
 }, { passive: false });
-page.addEventListener('touchend', e => {
-  if (!tf || e.touches.length >= 2) return;
-  let v = tf.v; tf = null;
-  const step = () => { if (Math.abs(v) < 0.02) return; sc.scrollTop -= v * 16; v *= 0.94; inertia = requestAnimationFrame(step); };
-  inertia = requestAnimationFrame(step);
+sc.addEventListener('touchmove', e => {
+  if (!tg || e.touches.length < 2) return;
+  if (!e.cancelable) { if (!tg.kind) tg.kind = 'x'; return; }     // el navegador ya está desplazando
+  e.preventDefault();
+  const m = tmid(e.touches), d = tdist(e.touches[0], e.touches[1]);
+  const dx = m.x - tg.m0.x, dy = m.y - tg.m0.y;
+  if (!tg.kind) {
+    if (Math.abs(d - tg.d0) > 24) tg.kind = 'pinch';
+    else if (Math.abs(dx) > 22 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      tg.kind = 'margin';
+      if (tg.block) { tg.ind0 = +(tg.block.getAttribute('data-indent') || 0); tg.cur = tg.ind0; tg.unit = Math.max(12, ed.clientWidth * 0.06); tg.snap = snap(); tg.block.classList.add('drag'); }
+    } else if (Math.abs(dy) > 14 && Math.abs(dy) >= Math.abs(dx)) tg.kind = 'scroll';
+  }
+  if (tg.kind === 'pinch') {
+    const nf = tg.f0 * d / tg.d0, my = m.y;
+    if (!tg.raf) tg.raf = requestAnimationFrame(() => { if (tg) { tg.raf = 0; setFsW(nf, my); } });
+  } else if (tg.kind === 'margin' && tg.block) {
+    const ni = clamp(Math.round(tg.ind0 + dx / tg.unit), 0, 8);
+    if (ni !== tg.cur) { if (!tg.changed) { pushUndo(tg.snap); tg.changed = true; } tg.cur = ni; setIndent(tg.block, ni); scheduleInk(); }
+  } else if (tg.kind === 'scroll') {
+    const now = performance.now(), dyy = m.y - tg.y, dt = Math.max(1, now - tg.t);
+    sc.scrollTop -= dyy; tg.v = 0.75 * (dyy / dt) + 0.25 * tg.v; tg.y = m.y; tg.t = now;
+  }
+}, { passive: false });
+function twoEnd(e) {
+  if (!tg || e.touches.length >= 2) return;
+  const G = tg; tg = null;
+  if (G.block) G.block.classList.remove('drag');
+  if (G.kind === 'pinch') lsSet('fsW', fsW);
+  else if (G.kind === 'margin') { if (G.changed) afterEdit(); }
+  else if (G.kind === 'scroll') {
+    let v = G.v;
+    const step = () => { if (Math.abs(v) < 0.02) return; sc.scrollTop -= v * 16; v *= 0.94; inertia = requestAnimationFrame(step); };
+    inertia = requestAnimationFrame(step);
+  } else if (!G.kind && e.type === 'touchend' && performance.now() - G.t0 < 450) cycleStyle(G.block);
+}
+sc.addEventListener('touchend', twoEnd);
+sc.addEventListener('touchcancel', twoEnd);
+sc.addEventListener('wheel', e => {
+  if (mode !== 'resaltar' || !e.ctrlKey) return;                  // ratón o trackpad: Ctrl + rueda cambia la letra
+  e.preventDefault(); setFsW(fsW * (1 - e.deltaY * 0.01), e.clientY); lsSet('fsW', fsW);
+}, { passive: false });
+page.addEventListener('contextmenu', e => {
+  if (mode === 'escribir') return;
+  e.preventDefault();
+  const mouse = e.pointerType ? e.pointerType === 'mouse' : !window.matchMedia('(pointer:coarse)').matches;
+  if (mode === 'resaltar' && mouse) cycleStyle(blockAt(e.clientX, e.clientY));   // con ratón, el botón derecho hace lo del toque con dos dedos
 });
 
 /* ================= Modo Homilía ================= */
@@ -1213,12 +1301,11 @@ $('temaBtn').addEventListener('click', () => {
   if (window.HSTema) window.HSTema.cambiar();
   else root.setAttribute('data-tema', root.getAttribute('data-tema') === 'claro' ? 'oscuro' : 'claro');
 });
-document.addEventListener('gesturestart', e => { if (mode === 'homilia') e.preventDefault(); });
-document.addEventListener('gesturechange', e => { if (mode === 'homilia') e.preventDefault(); });
+document.addEventListener('gesturestart', e => { if (mode !== 'escribir') e.preventDefault(); });
+document.addEventListener('gesturechange', e => { if (mode !== 'escribir') e.preventDefault(); });
 
 /* Pellizcar para cambiar la letra (sin zoom de página, así nunca hay desplazamiento lateral) */
 let pz = null, lastPinch = 0;
-const tdist = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
 let touchOn = false, lastTouchEnd = 0, lastWheel = 0, lastUserScroll = 0, reT = 0;
 sc.addEventListener('touchstart', e => {
   if (mode !== 'homilia') return;
@@ -1398,11 +1485,66 @@ function startRec() {
   rec = r; heard = []; ignore = 0; startedAt = Date.now();
   try { r.start(); } catch (e) { rec = null; setTimeout(() => { if (listening && !rec) startRec(); }, 600); }
 }
-function tokens(txt) {
+function tokens(txt) {                // [{raw, t}] — «1.000» se lee como 1000
   const out = [], re = /[\p{L}\p{N}]+/gu; let m;
-  while ((m = re.exec(txt))) { const t = norm(m[0]); if (t) out.push(t); }
+  txt = String(txt).replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1');
+  while ((m = re.exec(txt))) { const t = norm(m[0]); if (t) out.push({ raw: m[0], t }); }
   return out;
 }
+/* ---------- Números y fechas ----------
+   Cifras, números en letra («mil novecientos noventa y dos» → 1992), ordinales («segundo» → 2)
+   y romanos en mayúscula («II», «XXI») se convierten en la misma clave, así coinciden aunque
+   el texto diga una cosa y el reconocimiento de voz otra. */
+const NUMW = { cero: 0, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10,
+  once: 11, doce: 12, trece: 13, catorce: 14, quince: 15, dieciseis: 16, diecisiete: 17, dieciocho: 18, diecinueve: 19,
+  veinte: 20, veintiuno: 21, veintiun: 21, veintiuna: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25,
+  veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29, treinta: 30, cuarenta: 40, cincuenta: 50, sesenta: 60,
+  setenta: 70, ochenta: 80, noventa: 90, cien: 100, ciento: 100, doscientos: 200, doscientas: 200, trescientos: 300,
+  trescientas: 300, cuatrocientos: 400, cuatrocientas: 400, quinientos: 500, quinientas: 500, seiscientos: 600,
+  seiscientas: 600, setecientos: 700, setecientas: 700, ochocientos: 800, ochocientas: 800, novecientos: 900, novecientas: 900 };
+const ORD = { primero: 1, primera: 1, primer: 1, segundo: 2, segunda: 2, tercero: 3, tercera: 3, tercer: 3, cuarto: 4, cuarta: 4,
+  quinto: 5, quinta: 5, sexto: 6, sexta: 6, septimo: 7, septima: 7, setimo: 7, octavo: 8, octava: 8, noveno: 9, novena: 9, decimo: 10, decima: 10 };
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const ONE = t => t === 'un' || t === 'una' || t === 'uno';
+function roman(raw) {
+  if (!/^[IVX]+$/.test(raw) || !/^X{0,3}(IX|IV|V?I{0,3})$/.test(raw)) return null;
+  const v = { I: 1, V: 5, X: 10 }; let n = 0;
+  for (let i = 0; i < raw.length; i++) { const a = v[raw[i]], b = v[raw[i + 1]] || 0; n += a < b ? -a : a; }
+  return n || null;
+}
+function canon(list) {                 // list: [{raw, t}] → [{t, k, k2, n}] (k..k2: posiciones de origen)
+  const out = [];
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i].t;
+    if (/^\d+$/.test(t)) { out.push({ t: String(+t), k: i, k2: i, n: true }); continue; }
+    if (ORD[t] != null) { out.push({ t: String(ORD[t]), k: i, k2: i, n: true }); continue; }
+    const r = roman(list[i].raw);
+    if (r != null) { out.push({ t: String(r), k: i, k2: i, n: true }); continue; }
+    const starts = NUMW[t] != null || t === 'mil' || t === 'millon' || t === 'millones' || (ONE(t) && list[i + 1] && /^(mil|millon|millones)$/.test(list[i + 1].t));
+    if (!starts) { out.push({ t, k: i, k2: i, n: false }); continue; }
+    let j = i, total = 0, cur = 0, tens = false, afterY = false;
+    while (j < list.length) {
+      const w = list[j].t, v = NUMW[w];
+      if (v != null) {
+        if (v >= 100) { if (cur) break; cur = v; tens = false; }
+        else if (v >= 20 && v % 10 === 0) { if (cur % 100) break; cur += v; tens = true; }
+        else if (afterY) { cur += v; tens = false; }
+        else { if (cur % 100) break; cur += v; tens = false; }
+        afterY = false; j++; continue;
+      }
+      if (ONE(w) && (afterY || (list[j + 1] && /^(mil|millon|millones)$/.test(list[j + 1].t)))) { cur += 1; afterY = false; tens = false; j++; continue; }
+      if (w === 'mil') { total += (cur || 1) * 1000; cur = 0; tens = false; j++; continue; }
+      if (w === 'millon' || w === 'millones') { total += (cur || 1) * 1e6; cur = 0; tens = false; j++; continue; }
+      if (w === 'y' && tens && list[j + 1] && ((NUMW[list[j + 1].t] != null && NUMW[list[j + 1].t] < 10) || ONE(list[j + 1].t))) { afterY = true; tens = false; j++; continue; }
+      break;
+    }
+    if (j === i) { out.push({ t, k: i, k2: i, n: false }); continue; }
+    out.push({ t: String(total + cur), k: i, k2: j - 1, n: true });
+    i = j - 1;
+  }
+  return out;
+}
+const keyOf = c => c.n ? c.t : (c.t.length < 3 || STOP.has(c.t) ? null : stemOf(c.t));
 function heardText(txt) {
   heard = tokens(txt);
   if (ignore > heard.length) ignore = 0;
@@ -1423,20 +1565,37 @@ function getUnits() {
   if (UN && unW === w) return UN;
   unW = w; UN = []; DICT = new Map();
   Array.from(ed.children).forEach(el => { if ((el.textContent || '').trim()) UN.push({ el, w: [] }); });
+  const lists = UN.map(() => []);
   let u = 0;
   for (let i = 0; i < w.length && u < UN.length; i++) {
     while (u < UN.length && !UN[u].el.contains(w[i].n)) u++;
     if (u >= UN.length) break;
-    const t = w[i].t;
-    if (t.length < 3 || STOP.has(t) || /^\d+$/.test(t)) continue;
-    const st = stemOf(t);
-    UN[u].w.push({ i, s: st });
-    let d = DICT.get(st);
-    if (!d) { d = { u: new Set(), short: t.length <= 4 }; DICT.set(st, d); }
-    d.u.add(u);
+    const L = lists[u], prev = L[L.length - 1];
+    const sep = prev && w[prev.i2].n === w[i].n ? w[i].n.nodeValue.slice(w[prev.i2].e, w[i].s) : null;
+    const raw = w[i].n.nodeValue.slice(w[i].s, w[i].e);
+    if (sep === '.' && /^\d+$/.test(prev.t) && /^\d{3}$/.test(w[i].t)) { prev.t += w[i].t; prev.raw += raw; prev.i2 = i; continue; }   // 1.000
+    const it = { raw, t: w[i].t, i, i2: i };
+    if (sep && /^\s*[\/\-.]\s*$/.test(sep) && /^\d{1,2}$/.test(prev.t) && +prev.t >= 1 && +prev.t <= 31 && /^\d{1,2}$/.test(w[i].t) && +w[i].t >= 1 && +w[i].t <= 12) it.mes = MESES[+w[i].t - 1];   // 25/12
+    L.push(it);
   }
+  const add = (u, key, i, i2, num, short) => {
+    UN[u].w.push({ i, i2, s: key });
+    let d = DICT.get(key);
+    if (!d) { d = { u: new Set(), short, num }; DICT.set(key, d); }
+    d.u.add(u);
+  };
+  lists.forEach((L, u) => {
+    for (const c of canon(L)) {
+      const key = keyOf(c); if (!key) continue;
+      const a = L[c.k], b = L[c.k2];
+      add(u, key, a.i, b.i2, c.n ? +c.t : null, !c.n && c.t.length <= 4);
+      if (c.k === c.k2 && a.mes) add(u, stemOf(a.mes), a.i, a.i2, null, false);
+    }
+  });
   const lim = Math.max(3, Math.ceil(UN.length * 0.25));
-  DICT.forEach((d, st) => { d.k = (COMMON.has(st) || d.short || d.u.size >= lim) ? 2 : 1; });
+  DICT.forEach((d, st) => {
+    d.k = d.u.size >= lim ? 2 : d.num != null ? (d.num <= 10 ? 2 : 1) : (COMMON.has(st) || d.short) ? 2 : 1;
+  });
   return UN;
 }
 function unitAtTop() {
@@ -1469,15 +1628,14 @@ function markUnit(q) {                 // se iluminan, en el párrafo actual, la
   if (!HL) return;
   const u = UN && UN[curU]; if (!u) { clearVoz(); return; }
   const set = new Set(q), h = new Highlight();
-  for (const x of u.w) if (set.has(x.s)) h.add(wordRange(x.i));
+  for (const x of u.w) if (set.has(x.s)) h.add(wordRange(x.i, x.i2));
   CSS.highlights.set('voz', h);
 }
 function heardWindow() {
-  const out = [];
-  for (let k = heard.length - 1; k >= ignore && out.length < 16; k--) {
-    const t = heard[k];
-    if (t.length < 3 || STOP.has(t) || /^\d+$/.test(t)) continue;
-    out.unshift(stemOf(t));
+  const out = [], c = canon(heard);
+  for (let k = c.length - 1; k >= 0 && out.length < 16; k--) {
+    if (c[k].k < ignore) break;
+    const key = keyOf(c[k]); if (key) out.unshift(key);
   }
   return out;
 }
@@ -1488,7 +1646,7 @@ function followPara() {
   const n = q.length, ev = new Map();
   q.forEach((st, k) => {
     const d = DICT.get(st); if (!d) return;
-    const age = n - 1 - k, wt = age < 6 ? 1 : Math.max(0.25, 1 - (age - 5) * 0.08);   // lo último pesa más
+    const age = n - 1 - k, wt = age < 6 ? 1 : Math.max(0.1, 1 - (age - 5) * 0.2);    // lo último pesa más
     d.u.forEach(u => {
       let e = ev.get(u); if (!e) { e = { r: new Map(), c: new Map() }; ev.set(u, e); }
       const m = d.k === 1 ? e.r : e.c;
@@ -1822,6 +1980,7 @@ const EXPORT_CSS = 'body{font:19px/1.6 Georgia,"Iowan Old Style",serif;max-width
   'mark.hl{background:var(--hb);color:inherit;border-radius:.18em}.bh{background:var(--hb);box-shadow:0 0 0 .3em var(--hb);border-radius:.25em}' +
   '[data-indent="1"]{margin-left:6%}[data-indent="2"]{margin-left:12%}[data-indent="3"]{margin-left:18%}[data-indent="4"]{margin-left:24%}' +
   '[data-indent="5"]{margin-left:30%}[data-indent="6"]{margin-left:36%}[data-indent="7"]{margin-left:42%}[data-indent="8"]{margin-left:48%}' +
+  '[data-est="b"]{font-weight:700}[data-est="u"]{text-decoration:underline}[data-est="i"]{font-style:italic}' +
   '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}';
 $('expBtn').addEventListener('click', () => {
   if (!cur) return;
@@ -1937,7 +2096,7 @@ function init() {
 init();
 
 /* Para pruebas automáticas */
-window.Predicando = { oir: t => { if (!listening) { listening = true; micUI(); } heardText(t); followPara(); return curU; }, parrafo: () => curU, avance: () => uPos, palabras: () => getW().length };
+window.Predicando = { claves: t => canon(tokens(t)).map(keyOf).filter(Boolean), oir: t => { if (!listening) { listening = true; micUI(); } heardText(t); followPara(); return curU; }, parrafo: () => curU, avance: () => uPos, palabras: () => getW().length };
 })();
 </script>
 </body>
