@@ -2,6 +2,42 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>
+/* ===== Conexión automática con Google Drive al entrar =====
+   Si ya se dio permiso en este navegador y el de la última hora caducó, se pide uno nuevo a Google
+   sin mostrar nada (prompt=none): Google devuelve al instante a esta misma página con el permiso.
+   Si Google necesita que el usuario intervenga, se vuelve igual y se renueva con el primer toque. */
+(function(){try{
+  var L=localStorage,now=Date.now(),U=location.origin+location.pathname;
+  var CID='879149944204-kke1tg7rndjsu3lgcuqq927dbf9sa46f.apps.googleusercontent.com';
+  var OK=['https://herramientasacerdotal.es/Biblia.html','https://www.herramientasacerdotal.es/Biblia.html','https://javierscervera-rgb.github.io/Herramientas/Biblia.html'];
+  var h=location.hash;
+  if(/[#&]state=ar/.test(h)&&/(access_token|error)=/.test(h)){
+    var q={};h.slice(1).split('&').forEach(function(x){var i=x.indexOf('=');if(i>0)q[decodeURIComponent(x.slice(0,i))]=decodeURIComponent(x.slice(i+1).replace(/\+/g,' '))});
+    var st=L.getItem('arState');L.removeItem('arState');L.removeItem('arT');
+    if(st&&q.state===st&&q.access_token){L.setItem('gtok',JSON.stringify({t:q.access_token,e:now+(+q.expires_in||3600)*1000}));L.removeItem('arFail')}
+    else L.setItem('arFail',String(now));
+    var r=L.getItem('arRet')||'';L.removeItem('arRet');
+    history.replaceState(null,'',location.pathname+location.search+r);
+    return;
+  }
+  window.__arCan=function(){
+    if(L.getItem('gsync')!=='1'||OK.indexOf(U)<0||!navigator.onLine)return false;
+    var t=JSON.parse(L.getItem('gtok')||'null');if(t&&t.e>Date.now()+300000)return false;
+    var off=+L.getItem('arOff')||0;if(off&&Date.now()-off<7*864e5)return false;
+    var fl=+L.getItem('arFail')||0;if(fl&&Date.now()-fl<6*36e5)return false;
+    var at=+L.getItem('arT')||0;if(at&&Date.now()-at<120000){L.setItem('arOff',String(Date.now()));L.removeItem('arT');return false}
+    return true;
+  };
+  window.__arGo=function(){
+    var st='ar'+Math.random().toString(36).slice(2)+Date.now().toString(36);
+    L.setItem('arState',st);L.setItem('arT',String(Date.now()));L.setItem('arRet',location.hash||'');
+    document.documentElement.style.background='#171310';
+    location.replace('https://accounts.google.com/o/oauth2/v2/auth?client_id='+encodeURIComponent(CID)+'&redirect_uri='+encodeURIComponent(U)+'&response_type=token&scope='+encodeURIComponent('https://www.googleapis.com/auth/drive.appdata')+'&prompt=none&include_granted_scopes=true&state='+st);
+  };
+  if(window.__arCan())window.__arGo();
+}catch(e){}})();
+</script>
 <meta name="theme-color" content="#171310">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1287,6 +1323,7 @@ async function gSync(){
 }
 function gSchedule(){if(!gOn)return;clearTimeout(gTimer);gTimer=setTimeout(gSync,2500)}
 async function gConnect(){
+  try{['arOff','arFail','arT'].forEach(k=>localStorage.removeItem(k))}catch(e){}
   if(!GCLIENT){gMsg('Falta configurar el ID de cliente de Google en la página.');return}
   try{gPaint('Conectando…');await gToken(true);gOn=true;try{localStorage.setItem('gsync','1')}catch(e){}await gSync();ntRefreshAll();const nl=document.querySelector('#nlm .nlist');if(nl)nl.innerHTML=ntListHtml()}
   catch(e){gErrTxt='No se completó la conexión con Google.';gPaint()}
@@ -1354,7 +1391,11 @@ function gPaint(busy){
     document.addEventListener('pointerup',go,true);document.addEventListener('keydown',go,true);
   }
   if(gOn&&GCLIENT){gLoad().catch(()=>{});gBg()}
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')gBg()});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.visibilityState!=='visible')return;
+    const busy=document.querySelector('.modal:not([hidden]),#xrm:not([hidden]),#catm:not([hidden])')||(document.getElementById('ntta')&&document.getElementById('ntta').value.trim());
+    if(gOn&&!gTokOk()&&!busy&&window.__arCan&&window.__arCan())return window.__arGo();
+    gBg()});
   window.addEventListener('online',gBg);
   setInterval(()=>{if(document.visibilityState==='visible'&&gOn&&gTokOk())gSync()},300000);
 })();
