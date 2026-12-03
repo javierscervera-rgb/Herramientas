@@ -422,6 +422,7 @@
     const probe = document.createElement('div');
     probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
     document.body.appendChild(probe);
+    const clockBox = document.getElementById('clock');
     function safe() {
       const cs = getComputedStyle(probe);
       return { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
@@ -429,11 +430,20 @@
     // La página (ya recortada) cabe entera en pantalla.
     function layoutFor(r) {
       const W = stage.clientWidth, H = Math.min(stage.clientHeight, window.innerHeight || stage.clientHeight), s = safe();
-      const top = s.t + 8 + 32 + 8;          // bajo el reloj
-      const availW = W - s.l - s.r, availH = H - top - Math.max(s.b, 8);
-      const scale = Math.min(availW / r.w, availH / r.h);
-      const w = Math.floor(r.w * scale), h = Math.floor(r.h * scale);
-      return { scale, w, h, x: Math.round(s.l + (availW - w) / 2), y: Math.round(top) };
+      const availW = W - s.l - s.r, bottom = Math.max(s.b, 6);
+      const fit = top => {
+        const availH = H - top - bottom;
+        const scale = Math.min(availW / r.w, availH / r.h);
+        const w = Math.floor(r.w * scale), h = Math.floor(r.h * scale);
+        return { scale, w, h, x: Math.round(s.l + (availW - w) / 2), y: Math.round(top) };
+      };
+      // Primero, pegada arriba: vale si la página no pisa el reloj (izquierda)
+      // ni el botón ✂ (derecha), p. ej. en horizontal o en iPad.
+      const hi = fit(s.t + 6);
+      const clockR = s.l + 10 + Math.max(clockBox.offsetWidth || 0, 80) + 6;
+      const cropL = W - s.r - 10 - 40 - 6;
+      if (hi.x >= clockR && hi.x + hi.w <= cropL) return hi;
+      return fit(s.t + 8 + 32 + 6);          // bajo el reloj
     }
 
     /* ---------- Recorte de márgenes blancos ---------- */
@@ -455,10 +465,19 @@
           if (data[i] < 236 || data[i + 1] < 236 || data[i + 2] < 236) { rows[y]++; cols[x]++; }
       const first = a => { for (let k = 0; k < a.length; k++) if (a[k] >= 2) return k; return -1; };
       const last = a => { for (let k = a.length - 1; k >= 0; k--) if (a[k] >= 2) return k; return -1; };
-      const x0 = first(cols), x1 = last(cols), y0 = first(rows), y1 = last(rows);
+      const x0 = first(cols), x1 = last(cols), y1 = last(rows);
+      let y0 = first(rows);
+      // Saltar la cabecera de página («I Semana de Adviento – 31»): una línea fina
+      // pegada arriba y separada del texto por un hueco. Los títulos de capítulo
+      // empiezan más abajo y no se tocan.
+      if (y0 >= 0 && y0 < H * 0.075) {
+        let e = y0; while (e + 1 < H && rows[e + 1] >= 2) e++;          // fin de la línea
+        let n = e + 1; while (n < H && rows[n] < 2) n++;                // inicio del texto
+        if (e - y0 < H * 0.025 && n - e > H * 0.015 && n < y1) y0 = n;
+      }
       let crop = { x: 0, y: 0, w: vp1.width, h: vp1.height };
       if (x0 >= 0 && y0 >= 0) {
-        const pad = Math.round(Math.max(W, H) * 0.012);
+        const pad = Math.round(Math.max(W, H) * 0.005);
         const ax = Math.max(0, x0 - pad), ay = Math.max(0, y0 - pad);
         const bx = Math.min(W, x1 + 1 + pad), by = Math.min(H, y1 + 1 + pad);
         crop = { x: ax / s, y: ay / s, w: (bx - ax) / s, h: (by - ay) / s };
