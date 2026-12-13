@@ -38,4 +38,25 @@
   document.addEventListener('visibilitychange', function () { if (!document.hidden) revisar(); });
   window.addEventListener('pageshow', revisar);
   window.addEventListener('storage', function (e) { if (e.key === K) revisar(); });
+
+  // Botón ☾/☀ flotante en todas las páginas que no tengan ya el suyo.
+  // Para no ponerlo en una página: <html data-tema-sin-boton>.
+  // Para meterlo en una barra de la página en vez de flotante: data-tema-boton-aqui en esa barra.
+  function ponerBoton() {
+    if (document.documentElement.hasAttribute('data-tema-sin-boton')) return;
+    if (document.querySelector('.modo, #temaBtn, .hs-modo')) return;
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'hs-modo';
+    b.title = 'Modo día / noche';
+    b.setAttribute('aria-label', 'Cambiar entre modo día y modo noche');
+    var a = 'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+    b.innerHTML = '<svg class="luna" ' + a + '><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>' +
+      '<svg class="sol" ' + a + '><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
+    b.addEventListener('click', function () { window.HSTema.cambiar(); });
+    var sitio = document.querySelector('[data-tema-boton-aqui]');
+    if (sitio) { b.className += ' en-linea'; sitio.appendChild(b); }
+    else document.body.appendChild(b);
+  }
+  if (document.body) ponerBoton(); else document.addEventListener('DOMContentLoaded', ponerBoton);
 })();
